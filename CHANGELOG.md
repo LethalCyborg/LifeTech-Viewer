@@ -5,6 +5,45 @@ What LifeTech Viewer changes compared with
 it is based on, version by version. Aurora's own improvements come in as
 they are released (see "Aurora Viewer updates" in each version).
 
+## 1.5.0 — 2026-12-09
+
+### Aurora Viewer updates
+Aurora's work up to 9 December 2026: about 90 new features and 260 fixes.
+Among them:
+
+- **A customizable interface**: blocks, drawers and saved interfaces
+  shared by the PC's accounts (with notecard import and export), separate
+  scales for the windows and the bars, inventory items as toolbar buttons,
+  and a choice of buttons on the windows' title bars.
+- **Smoother world**: objects fade in and out at the draw distance and as
+  they arrive, levels of detail change without popping, and far terrain
+  shows the land past the draw distance.
+- **Graphics**: NVIDIA DLSS (super resolution, frame generation and ray
+  reconstruction) and AMD FSR frame generation as experimental options,
+  Apple MetalFX upscaling on Macs, sun and moon rays, volumetric fog and
+  adjustable motion blur.
+- **Weather**: deep snow with drifts and footprints, snow on avatars,
+  coloured rain and snow, weather presets, a wind-driven sea and rain
+  rings on puddles.
+- **Map and travel**: a globe for the world map, vehicle instruments for
+  boating, flying and driving, and a teleport history that follows you.
+- **Chat**: chat bubbles above objects, /whisper and /shout, an option to
+  hide usernames, and unread conversations that pulse or glow.
+- **Inspect and Area Search** redesigned, with a 3D view.
+- **Avatars**: a rebuilt AO window, automatic ground sit height, and your
+  own hover height while crouching.
+- **And more**: two English variants (British and Australian), MP3 sounds
+  in Import, LiveMesh for Maya, and December snow on the login screen.
+
+### Removed
+- **Choose your look**: the first-login starter character picker and its
+  hanger button. Your look is changed from Appearance as before.
+
+### Kept from LifeTech
+- LifeTech's own login background, now with Aurora's December snow.
+- When the inventory opens, the list takes the keyboard for type-to-jump;
+  a search still typed in from before takes it instead.
+
 ## 1.4.0 — 2026-11-25
 
 ### Aurora Viewer updates
