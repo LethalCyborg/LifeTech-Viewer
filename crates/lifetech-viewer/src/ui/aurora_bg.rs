@@ -2,7 +2,10 @@
 //! view): a dark sky with drifting, linked points of light, slow orange and
 //! cyan blooms, and an orange grid floor in perspective flowing toward the
 //! viewer under a glowing horizon (additive light).
-//! Drawn with egui meshes: a few thousand vertices, no textures.
+//! Drawn with egui meshes: a few thousand vertices, no textures. In December
+//! it snows over it (`snow`, Aurora's).
+
+pub mod snow;
 
 use crate::theme::Palette;
 use egui::epaint::{Mesh, Vertex, WHITE_UV};
@@ -44,26 +47,28 @@ fn gradient(mesh: &mut Mesh, r: Rect, top: Color32, bottom: Color32) {
     mesh.add_triangle(i, i + 2, i + 3);
 }
 
-/// Paint the background over `rect`; `t` = time in seconds, `alpha` fades it.
-pub fn paint(painter: &egui::Painter, p: &Palette, rect: Rect, t: f32, alpha: f32) {
-    painter.extend(shapes(p, rect, t, alpha, false));
+/// Paint the background over `rect`; `t` = time in seconds, `alpha` fades it,
+/// `snow` (0–1, `snow::amount`) is how much it snows.
+pub fn paint(painter: &egui::Painter, p: &Palette, rect: Rect, t: f32, alpha: f32, snow: f32) {
+    painter.extend(shapes(p, rect, rect, t, alpha, false, snow));
 }
 
 /// The background as a frosted pane shows it: the same sky at the same
 /// moment, out of focus (no stars or network, the grid dimmed, the blooms
 /// wider). The cards of the login screen
 /// draw it under their tint: the blur of the in-world windows only knows the
-/// 3D scene, and there is none behind them.
-pub fn frosted(p: &Palette, rect: Rect, t: f32) -> Vec<Shape> {
-    shapes(p, rect, t, 1.0, true)
+/// 3D scene, and there is none behind them. The snow shows through too,
+/// blurred; only the flakes that reach `visible` are drawn.
+pub fn frosted(p: &Palette, rect: Rect, visible: Rect, t: f32, snow: f32) -> Vec<Shape> {
+    shapes(p, rect, visible, t, 1.0, true, snow)
 }
 
 /// Shared login glass: a softened sky under the skin's lighter panel tint.
 pub const LOGIN_TINT: f32 = 0.56;
 
 /// The sky shown through a login card, with its own lights and panel tint.
-pub fn frosted_pane(p: &Palette, screen: Rect, t: f32, pane: Rect, lights: Vec<Shape>) -> Vec<Shape> {
-    let mut out = frosted(p, screen, t);
+pub fn frosted_pane(p: &Palette, screen: Rect, t: f32, pane: Rect, lights: Vec<Shape>, snow: f32) -> Vec<Shape> {
+    let mut out = frosted(p, screen, pane, t, snow);
     out.extend(lights);
     let alpha = (f32::from(p.panel_alpha) * LOGIN_TINT) as u8;
     out.push(Shape::rect_filled(
@@ -94,7 +99,9 @@ fn line(mesh: &mut Mesh, a: Pos2, b: Pos2, width: f32, ca: Color32, cb: Color32)
 /// Where the grid floor meets the sky, as a fraction of the height.
 const HORIZON: f32 = 0.64;
 
-fn shapes(p: &Palette, rect: Rect, t: f32, alpha: f32, soft: bool) -> Vec<Shape> {
+/// `visible`: the part of `rect` that will show (the flakes elsewhere are
+/// skipped); `snow`: how much it snows.
+fn shapes(p: &Palette, rect: Rect, visible: Rect, t: f32, alpha: f32, soft: bool, snow: f32) -> Vec<Shape> {
     let mut out = Vec::new();
     let a = alpha.clamp(0.0, 1.0);
     let (w, h) = (rect.width(), rect.height());
@@ -243,6 +250,13 @@ fn shapes(p: &Palette, rect: Rect, t: f32, alpha: f32, soft: bool) -> Vec<Shape>
     let haze = Rect::from_min_max(Pos2::new(rect.left(), horizon - h * 0.08), Pos2::new(rect.right(), horizon));
     gradient(&mut edge, haze, glow(p.violet, 0.0), glow(p.violet, 0.10 * a));
     out.push(Shape::mesh(edge));
+    // ---- December snow over it all (Aurora's flakes), fading with the sky
+    let amount = snow.clamp(0.0, 1.0) * alpha.clamp(0.0, 1.0);
+    if amount > 0.0 {
+        for depth in [snow::Depth::Far, snow::Depth::Middle, snow::Depth::Near] {
+            out.extend(snow::flakes(p, rect, visible, t, amount, depth, soft));
+        }
+    }
     out
 }
 
