@@ -1,3 +1,18 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Firestorm sources (indra/):
+//   newview/llfolderviewmodelinventory.cpp,
+//   newview/llfolderviewmodelinventory.h, newview/llinventorybridge.cpp,
+//   newview/llpanelobjectinventory.cpp, newview/lltooldraganddrop.cpp,
+//   newview/lltooldraganddrop.h, newview/llviewerobject.cpp,
+//   newview/llviewerobject.h
+//     Copyright (C) 2010-2026, Linden Research, Inc.
+//     originally LGPL 2.1 only
+// Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
+// Project, Inc. Translated to Rust and modified by the Aurora Viewer
+// contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
+// is distributed here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! Shared drag source for both object inventories, destination folders and
 //! MoveInventoryFromObject / MoveInventoryFromScriptedObject confirmations.
 use super::*;
@@ -5,7 +20,7 @@ use crate::build::task_inventory::{self, TransferKind, TransferRequest};
 use lifetech_net::build::TaskItem;
 
 /// The dragged rows, one request each in list order
-/// (LLFolderViewModelInventory::startDrag â†’ beginMultiDrag).
+/// (LLFolderViewModelInventory::startDrag → beginMultiDrag).
 #[derive(Clone)]
 pub struct TaskDrag {
     pub requests: Vec<TransferRequest>,
@@ -258,17 +273,23 @@ pub fn confirm(ctx: &egui::Context, p: &Palette, pending: &mut std::collections:
         ui.add_space(8.0);
         if let [request] = &transfer.requests[..] {
             ui.label(RichText::new(&request.item.name).strong().color(p.ink));
-            ui.label(lifetech_i18n::tr!("task-transfer-warning"));
+            crate::ui::widgets::dialog_text(ui, lifetech_i18n::tr!("task-transfer-warning"));
         } else {
             egui::ScrollArea::vertical().max_height(140.0).show(ui, |ui| {
                 for request in &transfer.requests {
                     ui.label(RichText::new(&request.item.name).strong().color(p.ink));
                 }
             });
-            ui.label(lifetech_i18n::tr!("task-transfer-warning-many", count = transfer.requests.len()));
+            crate::ui::widgets::dialog_text(
+                ui,
+                lifetech_i18n::tr!("task-transfer-warning-many", count = transfer.requests.len()),
+            );
         }
         if transfer.scripted {
-            ui.label(RichText::new(lifetech_i18n::tr!("task-transfer-scripted-warning")).color(p.warn));
+            crate::ui::widgets::dialog_text(
+                ui,
+                RichText::new(lifetech_i18n::tr!("task-transfer-scripted-warning")).color(p.warn),
+            );
         }
         ui.add_space(8.0);
         let ignore = lifetech_i18n::tr!("task-transfer-ignore");
