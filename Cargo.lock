@@ -516,53 +516,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "lifetech-assets"
-version = "0.1.0"
-dependencies = [
- "aurora-j2k",
- "lifetech-llsd",
- "base64 0.23.1",
- "cc",
- "flate2",
- "glam 0.34.3",
- "image",
- "log",
- "meshopt",
- "openjpeg-sys",
- "parry3d",
- "pnj2k",
- "rayon",
- "ring",
- "serde_json",
- "thiserror 2.0.21",
- "uuid",
- "vorbis_rs",
- "zopfli",
-]
-
-[[package]]
-name = "lifetech-audio"
-version = "0.1.0"
-dependencies = [
- "aurora-proxy",
- "lifetech-version",
- "cpal",
- "crossbeam-channel",
- "log",
- "parking_lot 0.13.0",
- "rcgen",
- "rtrb",
- "rustls",
- "rustls-platform-verifier",
- "serde_json",
- "sonora",
- "symphonia",
- "thiserror 2.0.21",
- "url",
- "x509-parser 0.18.1",
-]
-
-[[package]]
 name = "aurora-build-gate"
 version = "0.1.0"
 
@@ -582,96 +535,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "lifetech-i18n"
-version = "0.1.0"
-dependencies = [
- "fluent-bundle",
- "fluent-syntax",
- "log",
- "sys-locale",
-]
-
-[[package]]
 name = "aurora-j2k"
 version = "0.1.0"
 dependencies = [
  "openjpeg-sys",
  "pnj2k",
  "rayon",
-]
-
-[[package]]
-name = "lifetech-llsd"
-version = "0.1.0"
-dependencies = [
- "base64 0.23.1",
- "chrono",
- "thiserror 2.0.21",
- "uuid",
-]
-
-[[package]]
-name = "lifetech-media"
-version = "0.1.0"
-dependencies = [
- "lifetech-llsd",
- "env_logger",
- "getrandom 0.3.4",
- "image",
- "libc",
- "log",
- "pulseaudio",
- "rfd",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "lifetech-msg"
-version = "0.1.0"
-dependencies = [
- "glam 0.34.3",
- "thiserror 2.0.21",
- "uuid",
-]
-
-[[package]]
-name = "lifetech-net"
-version = "0.1.0"
-dependencies = [
- "lifetech-assets",
- "lifetech-i18n",
- "lifetech-llsd",
- "lifetech-msg",
- "lifetech-prim",
- "aurora-proxy",
- "lifetech-version",
- "base64 0.23.1",
- "crossbeam-channel",
- "glam 0.34.3",
- "log",
- "md5",
- "parking_lot 0.13.0",
- "rcgen",
- "reqwest",
- "rustls",
- "rustls-webpki",
- "serde",
- "serde_json",
- "sha2",
- "socket2",
- "thiserror 2.0.21",
- "tokio",
- "uuid",
- "webpki-root-certs",
- "x509-parser 0.18.1",
-]
-
-[[package]]
-name = "lifetech-prim"
-version = "0.1.0"
-dependencies = [
- "glam 0.34.3",
- "uuid",
 ]
 
 [[package]]
@@ -683,181 +552,6 @@ dependencies = [
  "serde",
  "thiserror 2.0.21",
  "tokio",
-]
-
-[[package]]
-name = "lifetech-render"
-version = "0.1.0"
-dependencies = [
- "ash",
- "lifetech-assets",
- "lifetech-llsd",
- "lifetech-version",
- "bcdec_rs",
- "bytemuck",
- "egui",
- "egui-wgpu",
- "flate2",
- "glam 0.34.3",
- "intel_tex_2",
- "libc",
- "log",
- "naga",
- "objc2 0.6.5",
- "objc2-metal 0.3.2",
- "objc2-metal-fx",
- "openxr",
- "parking_lot 0.13.0",
- "pollster 1.0.1",
- "rayon",
- "spirv",
- "thiserror 2.0.21",
- "wgpu",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "lifetech-updater"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "aurora-proxy",
- "lifetech-version",
- "directories",
- "flate2",
- "log",
- "reqwest",
- "ring",
- "semver",
- "serde",
- "serde_json",
- "sha2",
- "tar",
- "tokio",
- "uuid",
- "windows-sys 0.61.2",
- "zip",
-]
-
-[[package]]
-name = "lifetech-version"
-version = "0.1.0"
-dependencies = [
- "semver",
-]
-
-[[package]]
-name = "lifetech-viewer"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "arboard",
- "async-io",
- "lifetech-assets",
- "lifetech-audio",
- "aurora-editor-sync",
- "lifetech-i18n",
- "lifetech-llsd",
- "lifetech-media",
- "lifetech-net",
- "lifetech-prim",
- "aurora-proxy",
- "lifetech-render",
- "lifetech-updater",
- "lifetech-version",
- "lifetech-voice",
- "base64 0.23.1",
- "bevy_mikktspace",
- "block2 0.6.2",
- "chrono",
- "chrono-tz",
- "crossbeam-channel",
- "directories",
- "dispatch2",
- "egui",
- "egui-winit",
- "emojis",
- "encoding_rs",
- "env_logger",
- "fancy-regex",
- "flate2",
- "foldhash 0.2.0",
- "fontconfig-parser",
- "futures-lite",
- "gilrs-core",
- "glam 0.34.3",
- "hidapi",
- "iana-time-zone",
- "image",
- "keyring",
- "libc",
- "libmimalloc-sys",
- "log",
- "md5",
- "memmap2",
- "meshopt",
- "mimalloc",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "objc2-core-foundation",
- "objc2-foundation 0.3.2",
- "parking_lot 0.13.0",
- "png",
- "pulldown-cmark",
- "rayon",
- "regex",
- "reqwest",
- "resvg",
- "rfd",
- "ron",
- "roxmltree 0.21.2",
- "scraper",
- "serde",
- "serde_json",
- "serde_path_to_error",
- "sha2",
- "softbuffer",
- "spellbook",
- "sysinfo",
- "tokio",
- "trash",
- "ttf-parser",
- "unicode-bidi",
- "unicode-bidi-mirroring",
- "uuid",
- "wayland-client",
- "wayland-protocols",
- "windows",
- "windows-sys 0.61.2",
- "winit",
- "winresource",
- "x11rb",
- "xkbcommon-dl",
- "zbus",
- "zip",
-]
-
-[[package]]
-name = "lifetech-voice"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "lifetech-audio",
- "lifetech-llsd",
- "bytes",
- "glam 0.34.3",
- "log",
- "opus-decoder",
- "parking_lot 0.13.0",
- "reqwest",
- "rtc",
- "rustls",
- "rusty-opus",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
- "uuid",
- "webrtc",
 ]
 
 [[package]]
@@ -3477,6 +3171,312 @@ checksum = "3c8469b4a23b962c1396b9b451dda50ef5b283e8dd309d69033475fa9b334324"
 dependencies = [
  "libc",
  "pkg-config",
+]
+
+[[package]]
+name = "lifetech-assets"
+version = "0.1.0"
+dependencies = [
+ "aurora-j2k",
+ "base64 0.23.1",
+ "cc",
+ "flate2",
+ "glam 0.34.3",
+ "image",
+ "lifetech-llsd",
+ "log",
+ "meshopt",
+ "openjpeg-sys",
+ "parry3d",
+ "pnj2k",
+ "rayon",
+ "ring",
+ "serde_json",
+ "thiserror 2.0.21",
+ "uuid",
+ "vorbis_rs",
+ "zopfli",
+]
+
+[[package]]
+name = "lifetech-audio"
+version = "0.1.0"
+dependencies = [
+ "aurora-proxy",
+ "cpal",
+ "crossbeam-channel",
+ "lifetech-version",
+ "log",
+ "parking_lot 0.13.0",
+ "rcgen",
+ "rtrb",
+ "rustls",
+ "rustls-platform-verifier",
+ "serde_json",
+ "sonora",
+ "symphonia",
+ "thiserror 2.0.21",
+ "url",
+ "x509-parser 0.18.1",
+]
+
+[[package]]
+name = "lifetech-i18n"
+version = "0.1.0"
+dependencies = [
+ "fluent-bundle",
+ "fluent-syntax",
+ "log",
+ "sys-locale",
+]
+
+[[package]]
+name = "lifetech-llsd"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "chrono",
+ "thiserror 2.0.21",
+ "uuid",
+]
+
+[[package]]
+name = "lifetech-media"
+version = "0.1.0"
+dependencies = [
+ "env_logger",
+ "getrandom 0.3.4",
+ "image",
+ "libc",
+ "lifetech-llsd",
+ "log",
+ "pulseaudio",
+ "rfd",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "lifetech-msg"
+version = "0.1.0"
+dependencies = [
+ "glam 0.34.3",
+ "thiserror 2.0.21",
+ "uuid",
+]
+
+[[package]]
+name = "lifetech-net"
+version = "0.1.0"
+dependencies = [
+ "aurora-proxy",
+ "base64 0.23.1",
+ "crossbeam-channel",
+ "glam 0.34.3",
+ "lifetech-assets",
+ "lifetech-i18n",
+ "lifetech-llsd",
+ "lifetech-msg",
+ "lifetech-prim",
+ "lifetech-version",
+ "log",
+ "md5",
+ "parking_lot 0.13.0",
+ "rcgen",
+ "reqwest",
+ "rustls",
+ "rustls-webpki",
+ "serde",
+ "serde_json",
+ "sha2",
+ "socket2",
+ "thiserror 2.0.21",
+ "tokio",
+ "uuid",
+ "webpki-root-certs",
+ "x509-parser 0.18.1",
+]
+
+[[package]]
+name = "lifetech-prim"
+version = "0.1.0"
+dependencies = [
+ "glam 0.34.3",
+ "uuid",
+]
+
+[[package]]
+name = "lifetech-render"
+version = "0.1.0"
+dependencies = [
+ "ash",
+ "bcdec_rs",
+ "bytemuck",
+ "egui",
+ "egui-wgpu",
+ "flate2",
+ "glam 0.34.3",
+ "intel_tex_2",
+ "libc",
+ "lifetech-assets",
+ "lifetech-llsd",
+ "lifetech-version",
+ "log",
+ "naga",
+ "objc2 0.6.5",
+ "objc2-metal 0.3.2",
+ "objc2-metal-fx",
+ "openxr",
+ "parking_lot 0.13.0",
+ "pollster 1.0.1",
+ "rayon",
+ "spirv",
+ "thiserror 2.0.21",
+ "wgpu",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "lifetech-updater"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "aurora-proxy",
+ "directories",
+ "flate2",
+ "lifetech-version",
+ "log",
+ "reqwest",
+ "ring",
+ "semver",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tar",
+ "tokio",
+ "uuid",
+ "windows-sys 0.61.2",
+ "zip",
+]
+
+[[package]]
+name = "lifetech-version"
+version = "0.1.0"
+dependencies = [
+ "semver",
+]
+
+[[package]]
+name = "lifetech-viewer"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "arboard",
+ "async-io",
+ "aurora-editor-sync",
+ "aurora-proxy",
+ "base64 0.23.1",
+ "bevy_mikktspace",
+ "block2 0.6.2",
+ "chrono",
+ "chrono-tz",
+ "crossbeam-channel",
+ "directories",
+ "dispatch2",
+ "egui",
+ "egui-winit",
+ "emojis",
+ "encoding_rs",
+ "env_logger",
+ "fancy-regex",
+ "flate2",
+ "foldhash 0.2.0",
+ "fontconfig-parser",
+ "futures-lite",
+ "gilrs-core",
+ "glam 0.34.3",
+ "hidapi",
+ "iana-time-zone",
+ "image",
+ "keyring",
+ "libc",
+ "libmimalloc-sys",
+ "lifetech-assets",
+ "lifetech-audio",
+ "lifetech-i18n",
+ "lifetech-llsd",
+ "lifetech-media",
+ "lifetech-net",
+ "lifetech-prim",
+ "lifetech-render",
+ "lifetech-updater",
+ "lifetech-version",
+ "lifetech-voice",
+ "log",
+ "md5",
+ "memmap2",
+ "meshopt",
+ "mimalloc",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-core-foundation",
+ "objc2-foundation 0.3.2",
+ "parking_lot 0.13.0",
+ "png",
+ "pulldown-cmark",
+ "rayon",
+ "regex",
+ "reqwest",
+ "resvg",
+ "rfd",
+ "ron",
+ "roxmltree 0.21.2",
+ "scraper",
+ "serde",
+ "serde_json",
+ "serde_path_to_error",
+ "sha2",
+ "softbuffer",
+ "spellbook",
+ "sysinfo",
+ "tokio",
+ "trash",
+ "ttf-parser",
+ "unicode-bidi",
+ "unicode-bidi-mirroring",
+ "uuid",
+ "wayland-client",
+ "wayland-protocols",
+ "windows",
+ "windows-sys 0.61.2",
+ "winit",
+ "winresource",
+ "x11rb",
+ "xkbcommon-dl",
+ "zbus",
+ "zip",
+]
+
+[[package]]
+name = "lifetech-voice"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "bytes",
+ "glam 0.34.3",
+ "lifetech-audio",
+ "lifetech-llsd",
+ "log",
+ "opus-decoder",
+ "parking_lot 0.13.0",
+ "reqwest",
+ "rtc",
+ "rustls",
+ "rusty-opus",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "uuid",
+ "webrtc",
 ]
 
 [[package]]

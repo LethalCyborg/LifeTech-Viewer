@@ -60,7 +60,7 @@ $builds = ltv_builds();
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LifeTech Viewer · Second Life, made simple</title>
-<meta name="description" content="LifeTech Viewer is a Second Life viewer by LifeTech Systems, made for newcomers: choose your look on day one, a clear interface, and everything you need to find your way.">
+<meta name="description" content="LifeTech Viewer is a Second Life viewer by LifeTech Systems, made for newcomers: a clear interface, and everything you need to find your way.">
 <meta name="theme-color" content="#07090e">
 <link rel="icon" type="image/png" href="/assets/favicon.png">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
@@ -95,7 +95,7 @@ $builds = ltv_builds();
         <img class="hero-logo" src="/assets/logo.png" alt="LifeTech Viewer" width="600" height="431">
         <span class="eyebrow">A Second Life viewer</span>
         <h1 style="margin-top:14px">Second Life, <span class="grad">made simple.</span></h1>
-        <p class="lead">LifeTech Viewer is made for people who are new to Second Life. Pick a look the first time you log in, find your way around a clear interface, and spend your time exploring instead of learning menus.</p>
+        <p class="lead">LifeTech Viewer is made for people who are new to Second Life. Find your way around a clear interface, and spend your time exploring instead of learning menus.</p>
         <div class="cta">
           <a class="btn btn-glow" href="#features">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
@@ -108,7 +108,7 @@ $builds = ltv_builds();
         </div>
       </div>
       <figure class="shot" style="margin:0">
-        <img src="/assets/picker.webp" alt="The Choose your look panel: starter characters listed under Everyday and Fantasy, with Cancel and Keep this look buttons" width="352" height="460">
+        <img src="/assets/people.webp" alt="The People window: residents near you grouped by how far your voice carries, with friend, voice, typing, sitting and same-parcel badges" width="520" height="555">
       </figure>
     </div>
   </section>
@@ -122,13 +122,6 @@ $builds = ltv_builds();
       </div>
 
       <div class="features">
-        <article class="feature">
-          <figure><img src="/assets/picker.webp" alt="" loading="lazy" width="352" height="460"></figure>
-          <div class="txt">
-            <h3>Choose your look on day one</h3>
-            <p>The first time you log in, LifeTech Viewer shows the free mesh characters every account gets. Click one to try it on, then keep it or go back. You can open it again any time from the hanger button.</p>
-          </div>
-        </article>
         <article class="feature">
           <figure><img src="/assets/people.webp" alt="" loading="lazy" width="520" height="555"></figure>
           <div class="txt">
