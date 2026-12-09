@@ -445,9 +445,6 @@ pub mod source;
 /// The Aurora team's marks on demo residents (AURORA_DEMO_STAFF).
 #[path = "demo_staff.rs"]
 pub mod staff;
-/// The first-login character picker on the demo Library (AURORA_DEMO_STARTER).
-#[path = "demo_starter.rs"]
-pub mod starter;
 /// Streaming hitch test: objects and textures arriving in waves
 /// (AURORA_DEMO_STREAM).
 #[path = "demo_stream.rs"]

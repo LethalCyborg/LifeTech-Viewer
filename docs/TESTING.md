@@ -7852,8 +7852,6 @@ before (`amis`, `groupes`, `repere`, `historique`…) are still accepted.
 | `AURORA_DEMO_DELIVERY=1\|several\|open\|history` | A Marketplace delivery arriving in Received items: its card under the bell, several at once, "Show in inventory", its history entry |
 | `AURORA_DEMO_PRESENCE=<place>` | Friends' online / offline toasts at one of their six places, waiting under the bell's cards and list |
 | `AURORA_DEMO_FRIEND_PROMPT=1\|later` | Friendship offers in the middle of the screen (#465), one waiting behind the other |
-| `AURORA_DEMO_STARTER=1\|try` | LifeTech: the first-login "Choose your look" try-on panel, on a demo Library like Second Life's |
-| `AURORA_STARTER_FORCE=1` | LifeTech: the "Choose your look" picker on the grid for an account that has logged in before |
 | `AURORA_DEMO_REGION_MESSAGE=1` | Messages to the whole region in the middle of the screen (#1404), one waiting behind the other |
 | `AURORA_DEMO_SIM_VERSION=1\|on` | The region's simulator version changes during the run: no notice by default, one with `on` |
 | `AURORA_DEMO_OBJECT_IM=off\|region\|parcel\|strict[,returns]` | Objects' messages from near and far, with the filter of Preferences › Privacy set for this run; an object returned, its message hidden with `,returns` |
@@ -9313,24 +9311,6 @@ failure. Grid validation and any paid upload are performed by the human.
   `AURORA_WINDOW_SIZE`; capture with `AURORA_FPS_LIMIT=60` at
   `790,1100,1390,1560,1610,2000`. A very low window (`1280,360`) shows only
   the newest toasts that fit.
-- **`AURORA_STARTER_FORCE=1`**: on the grid, opens "Choose your look" after
-  login even when the account has logged in before (normally only a first
-  login ever does). It reads the account's real Library: the log says
-  `starter picker: offering the Library's characters` and which folders it
-  found. "Wear this look" really changes the avatar's outfit; "Keep my
-  current look" changes nothing.
-- **`AURORA_DEMO_STARTER=1|try`**: LifeTech's "Choose your look" panel at
-  the right of the screen, as on an account's very first login (on the grid
-  it opens when the login answer says `ever_logged_in` = "N"). The demo
-  Library gets an "Avatars" folder like Second Life's: City, Sporty and
-  Vampire Fabian (all "(Mesh)", the vampire under Fantasy with a hat in an
-  "Extras" sub-folder), and a classic "Classic" that must not be listed,
-  beside a "Textures" folder. Click a character: the camera turns to face
-  the avatar, the row says "Putting on…" then "Wearing", and the items are
-  copied from the Library and worn as the whole outfit. "Keep this look"
-  closes the panel and puts the camera back; "Cancel" also puts the outfit
-  worn before back. With `try`, City is tried on by itself at frame 700:
-  capture at about 1000.
 - **`AURORA_DEMO_FRIEND_PROMPT=1|later`**: the friendship offer in the
   middle of the screen (#465), turned on for this run only (Preferences ›
   Chat › Toasts is not changed). Nova offers friendship with a message at

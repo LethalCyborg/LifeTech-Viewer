@@ -87,8 +87,8 @@ Most of Aurora (renderer, network, inventory, building, sound) is untouched
 by LifeTech and merges by itself. Clashes come where both changed the same
 lines: `app.rs`, the theme, the login screen, the toolbar, the People list,
 the translations (`*.ftl`). LifeTech's own features live in files of their
-own where possible (`world/starter_looks.rs`, `ui/starter_picker.rs`,
-`app/starter_picker.rs`, `world/brand_folder.rs`), which keeps clashes rare.
+own where possible (`world/brand_folder.rs`, `frame_diag.rs`), which keeps
+clashes rare.
 
 Aurora's new interface texts arrive with "Aurora" in them: rename them in
 the merge (the "LifeTech" texts are LifeTech's edits, not the script's).

@@ -13270,7 +13270,6 @@ bridge-request-response = Il bridge ha restituito uno stato illeggibile o incomp
 bridge-request-sequence = La risposta del bridge non corrisponde al comando inviato. Nuovo tentativo.
 ao-movement-help = Gli aiuti al movimento si configurano indipendentemente dalle altre animazioni dell'AO.
 movement-pass-enable = Attraversamento di ostacoli
-movement-fly-help = ×1 mantiene il volo normale. Aumentare fino a ×5 per volare più veloce.
 radar-opt-bridge = Correggi le altitudini mancanti con il bridge di LifeTech
 bridge-script-info-loading = Recupero delle informazioni sullo script tramite il bridge di LifeTech…
 bridge-script-info-region = Le informazioni sugli script sono disponibili solo per un oggetto nella regione attuale.

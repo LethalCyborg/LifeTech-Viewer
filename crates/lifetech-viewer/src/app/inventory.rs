@@ -1160,12 +1160,6 @@ impl App {
         self.wear_copies_then(items, replace, point, false);
     }
 
-    /// LifeTech: Library items copied as `wear_selection` does, then worn as
-    /// the whole outfit (`Action::SetOutfit`): a starter character tried on.
-    pub(super) fn wear_as_outfit(&mut self, items: Vec<Uuid>) {
-        self.wear_copies_then(items, true, 0, true);
-    }
-
     fn wear_copies_then(&mut self, items: Vec<Uuid>, replace: bool, point: u8, exact: bool) {
         let group_id = Uuid::new_v4();
         let mut group = ui::inventory::WearCopyGroup {

@@ -13255,7 +13255,6 @@ bridge-request-response = 橋接器返回了無法讀取或不完整的狀態。
 bridge-request-sequence = 橋接器回應與已傳送的指令不符。正在重試。
 ao-movement-help = 移動輔助的配置獨立於 AO 的其他動畫。
 movement-pass-enable = 障礙穿越
-movement-fly-help = ×1 保持正常飛行。最多可提高到 ×5 以飛得更快。
 radar-opt-bridge = 使用 LifeTech 橋接器修正缺失的高度
 bridge-script-info-loading = 正在透過 LifeTech 橋接器取得指令碼資訊…
 bridge-script-info-region = 僅可取得目前區域中物件的指令碼資訊。

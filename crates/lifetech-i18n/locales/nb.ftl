@@ -13270,7 +13270,6 @@ bridge-request-response = Broen returnerte en uleselig eller ufullstendig tilsta
 bridge-request-sequence = Svaret fra broen samsvarer ikke med kommandoen som ble sendt. Prøver igjen.
 ao-movement-help = Bevegelseshjelpemidlene stilles inn uavhengig av AO-ens andre animasjoner.
 movement-pass-enable = Passering av hindringer
-movement-fly-help = ×1 beholder vanlig flyging. Øk opptil ×5 for å fly raskere.
 radar-opt-bridge = Rett opp manglende høyder med LifeTech-broen
 bridge-script-info-loading = Henter skriptinformasjon via LifeTech-broen…
 bridge-script-info-region = Skriptinformasjon er bare tilgjengelig for et objekt i regionen du er i.

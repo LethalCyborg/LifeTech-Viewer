@@ -786,7 +786,7 @@ fn ao_tree(inv: &mut Inventory, source: inventory::Source) -> (Uuid, Uuid) {
         inventory::Source::Alchemy => (Uuid::from_u128(0xa0_0000_0000_0004), inventory::ALCHEMY_FOLDER),
     };
     let brand_name = match source {
-        inventory::Source::Native => "#Aurora",
+        inventory::Source::Native => "#LifeTech",
         inventory::Source::Legacy => "#Firestorm",
         inventory::Source::Alchemy => inventory::ALCHEMY_FOLDER,
     };
@@ -909,13 +909,13 @@ fn creating_a_set_while_the_brand_is_renamed_queues_no_second_brand() {
     let mut catalog = inventory::Catalog::default();
     catalog.refresh(&mut inv);
     let ao = catalog.root.expect("ao root");
-    rename_server(&mut inv, brand, "#Aurora (Unavailable)");
+    rename_server(&mut inv, brand, "#LifeTech (Unavailable)");
     catalog.refresh(&mut inv);
     let mut night = catalog.selected(set).expect("set").clone();
     night.name = "Night".into();
     let (change, _) = inventory::create(&inv, &catalog, &night).expect("create");
     let queued = queued_folders(&change);
-    assert!(!queued.iter().any(|(_, name)| name == "#Aurora"), "{queued:?}");
+    assert!(!queued.iter().any(|(_, name)| name == "#LifeTech"), "{queued:?}");
     assert!(queued.contains(&(ao, "Night".into())), "{queued:?}");
 
     // With the brand alone: the AO root goes into the renamed brand.
@@ -924,16 +924,16 @@ fn creating_a_set_while_the_brand_is_renamed_queues_no_second_brand() {
     let brand = Uuid::from_u128(0xb0_0000_0000_0002);
     inv.root = root;
     fetched_folder(&mut inv, Uuid::nil(), root, "Inventory");
-    fetched_folder(&mut inv, root, brand, "#Aurora");
+    fetched_folder(&mut inv, root, brand, "#LifeTech");
     let mut catalog = inventory::Catalog::default();
     catalog.refresh(&mut inv);
     assert_eq!(catalog.native_brand(), Some(brand));
-    rename_server(&mut inv, brand, "#Aurora (Unavailable)");
+    rename_server(&mut inv, brand, "#LifeTech (Unavailable)");
     catalog.refresh(&mut inv);
     assert_eq!(catalog.native_brand(), Some(brand));
     let (change, _) = inventory::create(&inv, &catalog, &night).expect("create");
     let queued = queued_folders(&change);
-    assert!(!queued.iter().any(|(_, name)| name == "#Aurora"), "{queued:?}");
+    assert!(!queued.iter().any(|(_, name)| name == "#LifeTech"), "{queued:?}");
     assert!(queued.contains(&(brand, inventory::FOLDER.into())), "{queued:?}");
 }
 

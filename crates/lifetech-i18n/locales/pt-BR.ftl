@@ -13414,7 +13414,6 @@ bridge-request-response = A ponte retornou um estado ilegível ou incompleto. Te
 bridge-request-sequence = A resposta da ponte não corresponde ao comando enviado. Tentando novamente.
 ao-movement-help = Os auxílios de movimento são configurados independentemente das outras animações do AO.
 movement-pass-enable = Passagem de obstáculo
-movement-fly-help = ×1 mantém o voo normal. Aumente até ×5 para voar mais rápido.
 radar-opt-bridge = Corrigir altitudes ausentes com a ponte LifeTech
 bridge-script-info-loading = Recuperando informações de script através da ponte LifeTech…
 bridge-script-info-region = As informações dos scripts estão disponíveis apenas para um objeto na sua região atual.

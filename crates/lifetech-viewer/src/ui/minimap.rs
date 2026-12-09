@@ -2225,11 +2225,11 @@ mod height_mark_tests {
     #[test]
     fn the_chevron_sits_inside_the_dot() {
         let ctx = egui::Context::default();
-        let out = ctx.run_ui(egui::RawInput::default(), |ui| {
+        let out = crate::ui::login::test_output(ctx.run_ui(egui::RawInput::default(), |ui| {
             let painter = ui.painter();
             draw_avatar(painter, pos2(50.0, 50.0), 3.5, Color32::from_rgb(0, 200, 0), Some(20.0));
             draw_avatar(painter, pos2(80.0, 50.0), 3.5, Color32::from_rgb(0, 200, 0), Some(-20.0));
-        });
+        }));
         let mut dots = Vec::new();
         let mut marks = Vec::new();
         for shape in &out.shapes {

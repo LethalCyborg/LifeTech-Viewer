@@ -90,8 +90,6 @@ pub enum BarAction {
     /// Default Permissions...", Floater.ToggleOrBringToFront perms_default).
     DefaultPermissions,
     Portals,
-    /// LifeTech: "Choose your look" (the Library's starter characters).
-    StarterLooks,
     CheckUpdates,
     ReportBug,
     /// The bug button's right click: the viewer's version to the clipboard,
@@ -3370,7 +3368,6 @@ pub fn run_command(ctx: &egui::Context, cmd: &str, panels: &mut Panels) -> BarAc
         "stop_animations" => return BarAction::StopAnimations,
         "resync_animations" => return BarAction::ResyncAnimations,
         "immersive" => return BarAction::ToggleImmersive,
-        "starter_looks" => return BarAction::StarterLooks,
         // Avatar.AlignToggle: the Compass in its saved layout
         "avatar_align" => toggle(super::avatar_align::window(panels.avatar_align_mini), &mut panels.avatar_align),
         "face_nearest_avatar" => return BarAction::FaceNearestAvatar,
@@ -3395,7 +3392,6 @@ fn command_active(cmd: &str, panels: &Panels, flying: bool, seated: bool, mousel
         "texture_library" => panels.texture_library,
         "gestures" => panels.gestures,
         "appearance" => panels.appearance,
-        "starter_looks" => panels.starter_looks,
         "money_tracker" => panels.money_tracker,
         "experiences" => panels.experiences,
         "avatar_studio" => panels.avatar_studio,

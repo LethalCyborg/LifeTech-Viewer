@@ -3414,7 +3414,12 @@ pub fn show(
     if !*open {
         st.pending_delete = None;
     }
-    st.focus_list = *open && (st.focus_list || !st.was_open);
+    // LifeTech: on open the list takes the keyboard, for type-ahead; a search
+    // kept from before takes it instead, selected, as in Aurora
+    let opened = *open && !st.was_open;
+    let kept_search = !st.search.is_empty();
+    st.focus_list = *open && (st.focus_list || (opened && !kept_search));
+    st.focus_search = *open && (st.focus_search || (opened && kept_search));
     // What is worn, the attachment points and the names are read for the
     // windows and dialogs that show them, not every frame while closed.
     let shown = *open
@@ -3889,7 +3894,9 @@ pub fn show(
         if w.hosted() && w.state.fetch_all {
             fetch_whole_inventory(&mut world.inventory, &mut w.state);
         }
-        w.state.focus_list = w.open && (w.state.focus_list || !w.state.was_open);
+        let (opened, kept_search) = (w.open && !w.state.was_open, !w.state.search.is_empty());
+        w.state.focus_list = w.open && (w.state.focus_list || (opened && !kept_search));
+        w.state.focus_search = w.open && (w.state.focus_search || (opened && kept_search));
         if !w.hosted() {
             w.state.visible.clear();
         }
@@ -5477,6 +5484,10 @@ mod tests {
             for _ in 0..3 {
                 frame(&mut st, true, Vec::new());
             }
+            // LifeTech: the list has the keys on open (type-ahead); the
+            // search field takes them once asked for
+            st.focus_search = true;
+            frame(&mut st, true, Vec::new());
             frame(&mut st, true, typed("shirt"));
             assert_eq!(st.search, "shirt", "classic={classic}");
             let search = ctx.memory(|m| m.focused()).expect("search focused");

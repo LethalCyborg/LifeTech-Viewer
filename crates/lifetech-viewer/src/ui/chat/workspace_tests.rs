@@ -3282,6 +3282,15 @@ fn sending_our_own_line_returns_to_the_end() {
         assert!(h.st.views[&Some(JANE)].below() > 300.0, "{style:?}: scrolled up");
 
         h.world.conversation_line(JANE, line("Jane", JANE, ChatKind::Im, "from Jane"));
+        // LifeTech: the button shows only with the mouse over the conversation
+        let inside = h
+            .settle()
+            .iter()
+            .find(|t| t.source.starts_with("old "))
+            .expect("a line in sight")
+            .rect
+            .center();
+        h.frame(vec![egui::Event::PointerMoved(inside)]);
         let texts = h.settle();
         assert!(h.st.views[&Some(JANE)].below() > 300.0, "{style:?}: someone else's line stays up");
         assert!(texts.iter().any(|t| t.source == one), "{style:?}: the new button");

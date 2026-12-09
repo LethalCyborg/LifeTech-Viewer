@@ -476,6 +476,9 @@ impl ToolbarSettings {
         }
         true
     }
+
+    // LifeTech: VR stays out of the interface, so the VR button is never added
+    #[allow(dead_code)]
     pub fn migrate_vr_button(&mut self) -> bool {
         if self.vr_button_migrated {
             return false;

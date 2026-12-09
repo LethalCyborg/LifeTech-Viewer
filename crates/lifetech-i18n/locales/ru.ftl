@@ -13717,7 +13717,6 @@ bridge-request-response = Мост вернул нечитаемое или не
 bridge-request-sequence = Ответ моста не соответствует команде. Повторяем.
 ao-movement-help = Улучшения движения настраиваются отдельно от остальных анимаций AO.
 movement-pass-enable = Проход через препятствия
-movement-fly-help = ×1 сохраняет обычный полёт. Для ускорения установите значение до ×5.
 radar-opt-bridge = Уточнять неизвестную высоту через мост LifeTech
 bridge-script-info-loading = Получение сведений о скриптах через мост LifeTech…
 bridge-script-info-region = Сведения о скриптах доступны только для объектов в текущем регионе.

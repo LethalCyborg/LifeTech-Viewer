@@ -233,8 +233,6 @@ pub mod social;
 pub mod social_history;
 pub mod sound_parcels;
 pub mod staff;
-/// LifeTech: the Library's starter characters, for the first-login picker.
-pub mod starter_looks;
 pub mod status;
 pub mod suitcase;
 pub mod system_messages;
@@ -3072,6 +3070,7 @@ impl World {
             blocked: false,
             beyond_range: false,
             speaker: Default::default(),
+            private_history: false,
         };
         self.notice_topics.note(&line, topic);
         self.nearby_push(line);

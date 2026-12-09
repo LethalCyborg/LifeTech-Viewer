@@ -13286,7 +13286,6 @@ bridge-request-response = Köprü okunamayan veya eksik bir durum döndürdü. Y
 bridge-request-sequence = Köprü yanıtı gönderilen komutla eşleşmiyor. Yeniden deneniyor.
 ao-movement-help = Hareket yardımları AO'nun diğer animasyonlarından bağımsız olarak yapılandırılır.
 movement-pass-enable = Engel geçişi
-movement-fly-help = ×1 normal uçuşu korur. Daha hızlı uçmak için ×5'e kadar artırın.
 radar-opt-bridge = Eksik yükseklikleri LifeTech köprüsüyle düzelt
 bridge-script-info-loading = LifeTech köprüsü üzerinden komut dosyası bilgisi alınıyor…
 bridge-script-info-region = Komut dosyası bilgisi yalnızca bulunduğunuz bölgedeki bir nesne için kullanılabilir.

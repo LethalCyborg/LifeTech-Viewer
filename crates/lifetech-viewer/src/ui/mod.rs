@@ -180,8 +180,6 @@ pub(crate) mod spelling;
 pub mod spinning_cat;
 pub mod staff;
 pub mod stand_fly;
-/// LifeTech: "Choose your look" on an account's very first login.
-pub mod starter_picker;
 pub mod stream_title;
 pub mod surface_opacity;
 pub(crate) mod text_menu;
@@ -232,9 +230,6 @@ pub struct Panels {
     pub far_regions: bool,
     pub people: bool,
     pub minimap: bool,
-    /// LifeTech: the "Choose your look" panel (`ui/starter_picker.rs`),
-    /// mirrored from it each frame so its toolbar button shows pressed.
-    pub starter_looks: bool,
     /// World map (Ctrl+M).
     pub world_map: bool,
     pub region_tracker: bool,
@@ -359,7 +354,6 @@ impl Panels {
             far_regions: false,
             people: settings.show_people,
             minimap: settings.show_minimap,
-            starter_looks: false,
             world_map: false,
             region_tracker: false,
             beacons: false,

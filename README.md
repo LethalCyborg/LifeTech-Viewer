@@ -5,8 +5,7 @@
 # LifeTech Viewer
 
 **A Second Life viewer made for newcomers, by LifeTech Systems.**<br>
-Choose your look on day one, a clear interface, and everything you need to
-find your way, on a fast modern engine (Rust, Vulkan and Metal).
+A clear interface and everything you need to find your way, on a fast modern engine (Rust, Vulkan and Metal).
 
 [**Download**](https://viewer.lifetech.systems/#download) ·
 [Changelog](CHANGELOG.md) ·
@@ -30,8 +29,6 @@ a modern Second Life viewer written from scratch in Rust. LifeTech keeps
 everything Aurora does (its renderer, its interface, its creator tools) and
 adds what makes a first week in Second Life easier:
 
-- **Choose your look on day one**: on your very first login, pick a starter
-  character and wear it at once.
 - **See who's around**: People › Near you marks who is sitting and who is on
   your parcel; the mini-map shows whether an avatar is above (^) or below
   (v) you.

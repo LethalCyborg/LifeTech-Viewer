@@ -61,7 +61,6 @@ impl Default for Layout {
                 tb("Command_Inventory_Icon", "inventory", lifetech_i18n::tr!("common-inventory")),
                 tb("Command_Gestures_Icon", "gestures", lifetech_i18n::tr!("gesture-title")),
                 tb("Command_Appearance_Icon", "appearance", lifetech_i18n::tr!("common-appearance")),
-                tb("hanger-2-filled", "starter_looks", lifetech_i18n::tr!("starter-picker-title")),
                 tb("Command_Search_Icon", "search", lifetech_i18n::tr!("search-title")),
                 tb("Command_Places_Icon", "places", lifetech_i18n::tr!("common-places")),
                 tb("Command_Snapshot_Icon", "snapshot", lifetech_i18n::tr!("photo-title")),

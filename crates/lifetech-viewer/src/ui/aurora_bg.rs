@@ -5,6 +5,8 @@
 //! Drawn with egui meshes: a few thousand vertices, no textures. In December
 //! it snows over it (`snow`, Aurora's).
 
+// (Aurora's snow module: LifeTech's background uses its flakes, not all of it)
+#[allow(dead_code)]
 pub mod snow;
 
 use crate::theme::Palette;

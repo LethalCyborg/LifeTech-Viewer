@@ -462,9 +462,6 @@ fn toolbar_only_commands_have_a_menu_row() {
     for (menu, command) in rows {
         assert!(entries.find(&format!("menu:{menu}/{command}")).is_some(), "{menu}: {command}");
     }
-    // the VR view is a sub-menu of its three modes, on the systems that have it
-    assert_eq!(
-        entries.find("menu:common-world/vr_view").is_some(),
-        crate::ui::toolbar::ready("vr_view")
-    );
+    // LifeTech: VR stays out of the interface, its menu included
+    assert!(entries.find("menu:common-world/vr_view").is_none());
 }

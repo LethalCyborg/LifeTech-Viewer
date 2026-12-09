@@ -13585,7 +13585,6 @@ bridge-request-response = Most zwrócił nieczytelny lub niepełny stan. Ponowna
 bridge-request-sequence = Odpowiedź mostu nie pasuje do wysłanego polecenia. Ponowna próba.
 ao-movement-help = Wspomaganie ruchu konfiguruje się niezależnie od pozostałych animacji AO.
 movement-pass-enable = Przejście przez przeszkody
-movement-fly-help = ×1 utrzymuje normalny lot. Zwiększ do ×5, aby latać szybciej.
 radar-opt-bridge = Popraw brakujące wysokości za pomocą mostu LifeTech
 bridge-script-info-loading = Pobieranie informacji o skrypcie przez most LifeTech…
 bridge-script-info-region = Informacje o skrypcie są dostępne tylko dla obiektu w bieżącym regionie.

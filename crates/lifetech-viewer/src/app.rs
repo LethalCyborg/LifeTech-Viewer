@@ -207,6 +207,8 @@ mod area_search;
 mod attention;
 mod audio_mute;
 mod avatar_render_settings;
+/// LifeTech: Aurora Viewer's "#Aurora" folder renamed to LifeTech's.
+mod brand_folder;
 mod bridge;
 mod busy_pause;
 mod gaming_mode;
@@ -216,7 +218,6 @@ mod particle_editor;
 mod portals;
 mod poser;
 mod sound_explorer;
-mod starter_picker;
 // Bug report form (disabled, see main.rs):
 // mod bug_report;
 mod alt_graph;
@@ -1256,8 +1257,6 @@ pub struct App {
     notif_ui: ui::notifications::NotifUi,
     /// A friendship offer in the middle of the screen (#465).
     friend_prompt: ui::friend_prompt::FriendPromptUi,
-    /// LifeTech: "Choose your look" on the account's first login ever.
-    starter_picker: ui::starter_picker::StarterPickerUi,
     /// LifeTech: Aurora Viewer's "#Aurora" folder was looked for this session.
     brand_folder_checked: bool,
     region_message_prompt: ui::region_message_prompt::RegionMessagePromptUi,
@@ -2685,7 +2684,6 @@ impl App {
             nearby_media: Default::default(),
             notif_ui: Default::default(),
             friend_prompt: Default::default(),
-            starter_picker: Default::default(),
             brand_folder_checked: false,
             region_message_prompt: Default::default(),
             region_restart: Default::default(),
@@ -11194,7 +11192,6 @@ impl App {
         images.extend(self.contacts_people_ui.wanted_images.drain());
         images.extend(self.build.ui.wanted_images.drain());
         images.extend(self.appearance_ui.wanted_images.drain());
-        images.extend(self.starter_picker.wanted_images.drain());
         images.extend(self.inventory_ui.wanted_images.drain());
         images.extend(self.conversation_log_ui.wanted_images.drain());
         images.extend(self.texture_library.wanted_images.drain());
@@ -18400,7 +18397,6 @@ impl App {
                     ui::widgets::open_floater(&self.egui_ctx, window, &mut self.ik_editor.open);
                 }
             }
-            BarAction::StarterLooks => self.toggle_starter_picker(),
             BarAction::Portals => {
                 ui::widgets::open_floater(&self.egui_ctx, "portals", &mut self.portal_ui.open);
             }
@@ -23005,8 +23001,6 @@ impl App {
                 // the toasts it replaces (AURORA_DEMO_FRIEND_PROMPT: on for the run)
                 let prompt_on = self.settings.friend_request_prompt || (self.demo && crate::demo::friend_prompt::mode().is_some());
                 let prompt_allowed = !toasts_hidden && !dnd && self.world.notifications.started;
-                // LifeTech: "Choose your look" on the account's first login ever
-                self.starter_picker_frame(&ctx, &p, prompt_allowed);
                 self.migrate_brand_folder();
                 // #1404: a message to the whole region there too, first: the
                 // friendship offers wait behind it
