@@ -7458,7 +7458,7 @@ impl Backend {
             particle_buffer,
             particle_backoff: crate::gpu_alloc::Backoff::default(),
             timer,
-            finishers: Helpers::new(2, "lifetech-render-finish", finish_encoder),
+            finishers: Helpers::new(2, "lt-render-finish", finish_encoder),
             msaa_samples,
             pipeline_build: None,
             capturing: false,

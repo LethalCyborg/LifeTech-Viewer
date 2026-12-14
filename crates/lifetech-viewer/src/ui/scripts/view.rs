@@ -534,7 +534,37 @@ fn footer(ui: &mut egui::Ui, p: &Palette, e: &mut Editor, id: Id, actions: &mut 
     if e.source.len() > lifetech_net::scripts::MAX_SOURCE {
         ui.label(RichText::new(lifetech_i18n::tr!("script-source-too-large")).color(p.danger));
     }
-    ui.label(RichText::new(&e.status).color(if e.compile_failed { p.danger } else { p.muted }));
+    ui.horizontal(|ui| {
+        ui.label(RichText::new(&e.status).color(if e.compile_failed { p.danger } else { p.muted }));
+        // LifeTech: the status and every error line, to the clipboard in one
+        // click (to paste in a chat, a note or an issue)
+        if !e.errors.is_empty() {
+            let copied_id = id.with("errors_copied");
+            let now = ui.input(|i| i.time);
+            let copied = ui.data(|d| d.get_temp::<f64>(copied_id)).is_some_and(|at| now - at < 2.0);
+            let label = if copied {
+                lifetech_i18n::tr!("script-errors-copied")
+            } else {
+                lifetech_i18n::tr!("script-copy-errors")
+            };
+            if crate::ui::widgets::action_button(
+                ui,
+                p,
+                "copy-filled",
+                label,
+                crate::ui::widgets::ActionKind::Flat,
+                Vec2::new(0.0, 22.0),
+            )
+            .clicked()
+            {
+                ui.ctx().copy_text(errors_text(&e.status, &e.errors));
+                ui.data_mut(|d| d.insert_temp(copied_id, now));
+            }
+            if copied {
+                ui.ctx().request_repaint_after(std::time::Duration::from_millis(250));
+            }
+        }
+    });
     egui::ScrollArea::vertical()
         .id_salt((id, "errors"))
         .max_height(65.0)
@@ -556,6 +586,36 @@ fn footer(ui: &mut egui::Ui, p: &Palette, e: &mut Editor, id: Id, actions: &mut 
                 }
             }
         });
+}
+
+/// LifeTech: what "Copy errors" puts on the clipboard: the status line,
+/// then one error per line.
+fn errors_text(status: &str, errors: &[String]) -> String {
+    let status = status.trim();
+    let mut lines: Vec<&str> = Vec::with_capacity(errors.len() + 1);
+    if !status.is_empty() {
+        lines.push(status);
+    }
+    lines.extend(errors.iter().map(String::as_str));
+    lines.join("\n")
+}
+
+#[cfg(test)]
+mod copy_errors_tests {
+    use super::errors_text;
+
+    #[test]
+    fn the_status_then_each_error_on_its_own_line() {
+        let errors = vec![
+            "(3, 4) : ERROR : Syntax error".to_owned(),
+            "(9, 1) : ERROR : Name not defined".to_owned(),
+        ];
+        assert_eq!(
+            errors_text("Save failed: 2 errors", &errors),
+            "Save failed: 2 errors\n(3, 4) : ERROR : Syntax error\n(9, 1) : ERROR : Name not defined"
+        );
+        assert_eq!(errors_text("  ", &errors[..1]), "(3, 4) : ERROR : Syntax error");
+    }
 }
 
 fn edit_menu(ui: &mut egui::Ui, p: &Palette, e: &Editor, id: Id, chosen: &mut Option<Command>) {

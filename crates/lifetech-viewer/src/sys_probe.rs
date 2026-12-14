@@ -1074,9 +1074,8 @@ pub mod proc_text {
     /// `ui/monitor/threads.rs`, and its attribution, `ui/monitor/model.rs`,
     /// whose test checks that each comes back whole).
     const LONG_NAMES: &[&str] = &[
-        "lifetech-render-finish",
-        "lifetech-audio-out",
-        "lifetech-audio-stream",
+        // LifeTech's short names ("lt-"), so that most fit Linux's 15 bytes
+        "lt-render-finish",
         "aurora-inventory-cache",
         "aurora-notification-history",
         "aurora-experience-log",
@@ -1171,10 +1170,9 @@ mod tests {
 
     #[test]
     fn thread_names_cut_by_the_kernel_are_made_whole() {
-        assert_eq!(proc_text::full_thread_name("lifetech-render-f"), "lifetech-render-finish");
-        assert_eq!(proc_text::full_thread_name("lifetech-audio-ou"), "lifetech-audio-out");
-        assert_eq!(proc_text::full_thread_name("lifetech-audio-st"), "lifetech-audio-stream");
-        assert_eq!(proc_text::full_thread_name("lifetech-render"), "lifetech-render");
+        assert_eq!(proc_text::full_thread_name("lt-render-finis"), "lt-render-finish");
+        assert_eq!(proc_text::full_thread_name("lt-audio-stream"), "lt-audio-stream");
+        assert_eq!(proc_text::full_thread_name("lt-render"), "lt-render");
         assert_eq!(group_of(proc_text::full_thread_name("aurora-worker-1"), 9, 1), "aurora-worker");
     }
 

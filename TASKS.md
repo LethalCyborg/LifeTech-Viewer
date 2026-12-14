@@ -770,6 +770,7 @@
   - ⬜ Later: README and docs for LifeTech; LifeTech's own release feed and news; LifeTech's own GitHub workflows (release, CI); the `AURORA_*` environment variables and internal identifiers keep Aurora's names.
 
 - ✅ LifeTech: "Choose your look" removed (human request, 2026-12-09): the first-login starter picker, its toolbar button and its demo are gone.
+- 🟡 LifeTech: "Copy errors" in the script editor (human request, 2026-12-14; no issue): when a save or a compile reports errors, a button beside the status line copies the status and every error line to the clipboard in one click (`ui/scripts/view.rs`, `errors_text`). Demo: `AURORA_DEMO_SCRIPTS=error`.
 
 - 🟡 Saved poses ([#2184](https://github.com/Aurora-Viewer/Aurora-Viewer/issues/2184); [PR #2199](https://github.com/Aurora-Viewer/Aurora-Viewer/pull/2199)), on top of Save as… (#3169): a save into the library says the full path and selects the saved pose after the refresh, scrolled into view once; a library search is kept when the saved pose matches it and cleared when it would hide it. Load opens the library (Load → Pose library). Tests: save/load, BVH, the selection, the search and the scroll after a save, menu/layout, `poser_name_can_be_replaced_and_survives_idle_frames` (poser regression). Validated in the offline demo on 2026-11-03, 2026-11-09 and 2026-11-10.
 
