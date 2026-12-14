@@ -77,7 +77,7 @@ pub(crate) fn material_geometry(shape: MaterialShape) -> Result<Vec<(Arc<[Vertex
                             include_bytes!("../../../../assets/models/aurora-3d.glb"),
                             |_| Err(lifetech_assets::AssetError::invalid("bundled model must be self-contained")),
                         )?;
-                        let skeleton = lifetech_assets::Skeleton::parse(include_bytes!("../../assets/character/avatar_skeleton.xml"))?;
+                        let skeleton = lifetech_assets::Skeleton::parse(crate::scene::avatar::AvatarLibrary::skeleton_xml())?;
                         let scene = lifetech_assets::import_mesh::gltf::parse(&doc, &skeleton)?;
                         let mut parts = Vec::new();
                         // The GLB's front faces -Y. Present the emblem near face-on

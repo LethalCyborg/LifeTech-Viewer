@@ -235,7 +235,7 @@ pub(super) fn mesh_scene(
         .ok_or_else(|| AssetError::invalid("mesh directory"))?
         .canonicalize()
         .map_err(|_| AssetError::invalid("mesh directory"))?;
-    let skeleton = lifetech_assets::Skeleton::parse(include_bytes!("../../assets/character/avatar_skeleton.xml"))?;
+    let skeleton = lifetech_assets::Skeleton::parse(crate::scene::avatar::AvatarLibrary::skeleton_xml())?;
     let mut images = HashMap::new();
     let scene = if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("dae")) {
         let mut scene = lifetech_assets::import_mesh::collada::parse_with_options(data, &skeleton, assume_meters, model_limit)?;
@@ -411,7 +411,7 @@ pub(super) fn load(
             }
         }
         "bvh" => {
-            let skeleton = lifetech_assets::Skeleton::parse(include_bytes!("../../assets/character/avatar_skeleton.xml"))?;
+            let skeleton = lifetech_assets::Skeleton::parse(crate::scene::avatar::AvatarLibrary::skeleton_xml())?;
             let bvh = import_animation::parse_bvh(&data, &skeleton)?;
             Source::Animation {
                 bytes: Arc::new(Vec::new()),
@@ -1272,7 +1272,7 @@ mod tests {
                                     );
                                 }
                                 let rig = crate::scene::anim::Rig::new(
-                                    &lifetech_assets::Skeleton::parse(include_bytes!("../../assets/character/avatar_skeleton.xml"))
+                                    &lifetech_assets::Skeleton::parse(crate::scene::avatar::AvatarLibrary::skeleton_xml())
                                         .expect("skeleton"),
                                 );
                                 let bound = Arc::new(crate::scene::anim::BoundAnim::bind(animation.as_ref().clone(), &rig));
