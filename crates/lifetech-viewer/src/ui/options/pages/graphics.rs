@@ -157,7 +157,7 @@ fn environment(cx: &mut Cx) {
             );
         });
         let p = cx.p;
-        cx.row_with(
+        cx.link_as("graphics.saved_regions").row_with(
             tr!("ui-options-far-regions"),
             tr!("ui-options-far-regions-help"),
             &Nothing,
@@ -786,17 +786,22 @@ fn quality(cx: &mut Cx) {
     use lifetech_i18n::tr;
     cx.group(tr!("ui-options-presets"), |cx| {
         let p = cx.p;
-        cx.wide().keywords(tr!("ui-options-preset-custom")).row_with(
-            tr!("ui-options-preset-level"),
-            tr!("ui-options-preset-level-help"),
-            // a level writes the page's settings: they are the rows below
+        cx.link_as("graphics.level")
+            .wide()
+            .keywords(tr!("ui-options-preset-custom"))
+            .row_with(
+                tr!("ui-options-preset-level"),
+                tr!("ui-options-preset-level-help"),
+                // a level writes the page's settings: they are the rows below
+                &Nothing,
+                |ui, s, st, _| preset_choice(ui, &p, s, st.ray_tracing),
+            );
+        cx.link_as("graphics.saved_profiles").below().row_with(
+            tr!("graphics-saved-title"),
+            tr!("graphics-saved-help"),
             &Nothing,
-            |ui, s, st, _| preset_choice(ui, &p, s, st.ray_tracing),
+            |ui, s, st, _| super::super::saved_graphics::controls(ui, &p, s, st),
         );
-        cx.below()
-            .row_with(tr!("graphics-saved-title"), tr!("graphics-saved-help"), &Nothing, |ui, s, st, _| {
-                super::super::saved_graphics::controls(ui, &p, s, st)
-            });
     });
     cx.group(tr!("ui-options-distance-and-detail"), |cx| {
         cx.slider(
@@ -945,6 +950,43 @@ fn quality(cx: &mut Cx) {
             tr!("ui-options-world-textures-load-no-larger-more-fit-before-blurring"),
             &field!(max_texture_resolution),
             &choices,
+        );
+    });
+    // Aurora's own (scene/meshes.rs): the Second Life viewer, Firestorm and
+    // Alchemy draw every level of a mesh as uploaded. Marked experimental
+    // until it is validated on the grid (the human's request, 2026-12-09)
+    cx.group(tr!("ui-options-mesh-optimization"), |cx| {
+        cx.keywords("LOD mesh decimate simplify collapse optimization")
+            .experimental()
+            .toggle(tr!("ui-options-lod-repair"), tr!("ui-options-lod-repair-hint"), &field!(lod_repair));
+        cx.keywords("LOD mesh decimate simplify triangles performance optimization high")
+            .experimental()
+            .toggle(
+                tr!("ui-options-lod-lighten"),
+                tr!("ui-options-lod-lighten-hint"),
+                &field!(lod_lighten),
+            );
+        let as_uploaded = !cx.s.lod_lighten;
+        cx.subs(as_uploaded, |cx| {
+            cx.keywords("LOD mesh avatar rigged attachment close-up original optimization")
+                .toggle(
+                    tr!("ui-options-lod-worn-original"),
+                    tr!("ui-options-lod-worn-original-hint"),
+                    &field!(lod_worn_original),
+                );
+            cx.keywords("LOD mesh avatar rigged attachment close-up optimization").slider(
+                tr!("ui-options-lod-worn-distance"),
+                tr!("ui-options-lod-worn-distance-hint"),
+                &field!(lod_worn_distance),
+                crate::scene::WORN_NEAR_BOUNDS,
+                " m",
+            );
+        });
+        // app/lod_repair_bar.rs; off by default (the human's request, 2026-12-09)
+        cx.keywords("LOD mesh optimization test bar compare flash highlight").toggle(
+            tr!("ui-options-lod-test-bar"),
+            tr!("ui-options-lod-test-bar-hint"),
+            &field!(lod_test_bar),
         );
     });
     cx.group(tr!("ui-options-avatars"), |cx| {
@@ -1883,7 +1925,7 @@ fn world_look(cx: &mut Cx) {
             &field!(world_look.on),
         );
         let p = cx.p;
-        cx.row_with(
+        cx.link_as("graphics.world_look_filters").row_with(
             tr!("ui-options-world-look-choose"),
             tr!("ui-options-world-look-choose-help"),
             &Nothing,

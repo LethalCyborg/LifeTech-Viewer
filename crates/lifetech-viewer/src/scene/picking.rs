@@ -2027,7 +2027,7 @@ impl Scene {
             let object = &self.gpu[idx];
             // A deforming or anchored volume can move beyond its static
             // bounds. A bent planet is outside the straight-ray test too.
-            self.planet_radius.is_some() || object.anchor.is_some() || self.flexibles.contains_key(&idx) || ray_may_hit(object, ray)
+            self.planet_radius.is_some() || self.anchors.of(idx).is_some() || self.flexibles.contains_key(&idx) || ray_may_hit(object, ray)
         })
     }
 
@@ -2542,6 +2542,7 @@ pub(crate) mod tests {
             let key = GeomKey::Mesh {
                 id: Uuid::from_u128(2269),
                 lod: 0,
+                alt: 0,
             };
             scene.geoms.insert(
                 key,
@@ -3616,7 +3617,7 @@ pub(crate) mod tests {
         });
         object.render.local_volume = Some(Box::new(volume));
         object.render.local_scale = Some(Vec3::splat(2.0));
-        assert_eq!(Scene::object_geom_key(object, 3), Some(GeomKey::Mesh { id: asset, lod: 3 }));
+        assert_eq!(Scene::object_geom_key(object, 3), Some(GeomKey::Mesh { id: asset, lod: 3, alt: 0 }));
         assert_eq!(object.volume, original);
         assert_eq!(object.scale, original_scale);
         assert_eq!(object.visual_scale(), Vec3::splat(2.0));
@@ -4870,7 +4871,11 @@ pub(crate) mod tests {
             original.indices.repeat(pick_accel::MIN_TRIANGLES),
         );
         face.accel.build(&face.positions, &face.indices);
-        let mesh = GeomKey::Mesh { id: texture, lod: 0 };
+        let mesh = GeomKey::Mesh {
+            id: texture,
+            lod: 0,
+            alt: 0,
+        };
         scene.geoms.insert(
             mesh,
             GeomEntry {
@@ -5115,6 +5120,7 @@ pub(crate) mod tests {
         let mesh = GeomKey::Mesh {
             id: Uuid::from_u128(8895),
             lod: 0,
+            alt: 0,
         };
         let geometry = GpuGeom {
             faces: source.faces.clone(),
@@ -5536,7 +5542,11 @@ pub(crate) mod tests {
         for key in [
             GeomKey::Prim { hash: 2, lod: 0 },
             GeomKey::Sculpt { hash: 2, lod: 0 },
-            GeomKey::Mesh { id: Uuid::nil(), lod: 0 },
+            GeomKey::Mesh {
+                id: Uuid::nil(),
+                lod: 0,
+                alt: 0,
+            },
         ] {
             scene.geoms.insert(
                 key,

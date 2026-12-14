@@ -1,62 +1,39 @@
-//! macOS readings of `sys_probe`: the process's memory, its threads with
-//! their CPU time and names, and the machine's and each core's load, from
-//! the Mach calls the system's Activity Monitor uses (`task_info`,
-//! `task_threads`, `thread_info`, `host_statistics`,
-//! `host_processor_info`). Declared here rather than through the `libc`
-//! crate, which marks its Mach bindings deprecated. Times are nanoseconds,
-//! as on Linux (`thread_cpu::cycles_per_ms`).
+//! What macOS knows of the process and the machine, through the Mach and
+//! `libproc` calls (the resource monitor and `cpu summary`): the threads
+//! with their names and CPU time, the process's memory, the machine's
+//! memory and each core's ticks, and the media plugins' processes.
+//! Every call is checked: a failed one gives nothing, never a panic.
 
-use super::{ProcessMemory, ThreadTime};
+use super::{ProcessMemory, SystemMemory, ThreadTime};
+use std::collections::HashMap;
+use std::sync::OnceLock;
 
-#[allow(non_camel_case_types)]
-type mach_port_t = u32;
-#[allow(non_camel_case_types)]
-type kern_return_t = i32;
-
-const KERN_SUCCESS: kern_return_t = 0;
-const MACH_TASK_BASIC_INFO: i32 = 20;
-const TASK_VM_INFO: i32 = 22;
-const THREAD_IDENTIFIER_INFO: i32 = 4;
-const THREAD_EXTENDED_INFO: i32 = 5;
-const HOST_CPU_LOAD_INFO: i32 = 3;
-const PROCESSOR_CPU_LOAD_INFO: i32 = 2;
-/// Index of the idle ticks in a `cpu_ticks` array (user, system, idle, nice).
-const CPU_STATE_IDLE: usize = 2;
-
+// (not declared by `libc`, or declared there as deprecated)
 unsafe extern "C" {
-    static mach_task_self_: mach_port_t;
-    fn mach_host_self() -> mach_port_t;
-    fn task_info(task: mach_port_t, flavor: i32, info: *mut i32, count: *mut u32) -> kern_return_t;
-    fn task_threads(task: mach_port_t, list: *mut *mut mach_port_t, count: *mut u32) -> kern_return_t;
-    fn thread_info(thread: mach_port_t, flavor: i32, info: *mut i32, count: *mut u32) -> kern_return_t;
-    fn host_statistics(host: mach_port_t, flavor: i32, info: *mut i32, count: *mut u32) -> kern_return_t;
-    fn host_processor_info(host: mach_port_t, flavor: i32, cpus: *mut u32, info: *mut *mut i32, count: *mut u32) -> kern_return_t;
-    fn mach_port_deallocate(task: mach_port_t, name: mach_port_t) -> kern_return_t;
-    fn vm_deallocate(task: mach_port_t, address: usize, size: usize) -> kern_return_t;
+    /// The task port, which `mach_task_self()` reads in C.
+    #[allow(non_upper_case_globals)]
+    static mach_task_self_: libc::mach_port_t;
+    fn mach_host_self() -> libc::mach_port_t;
+    fn mach_port_deallocate(task: libc::mach_port_t, name: libc::mach_port_t) -> libc::kern_return_t;
+    fn mach_timebase_info(info: *mut Timebase) -> libc::kern_return_t;
 }
 
-fn task() -> mach_port_t {
-    // SAFETY: the kernel fills this global at the process's start
-    // (`mach_task_self()` is a macro reading it).
-    unsafe { mach_task_self_ }
-}
-
-/// `struct mach_task_basic_info` (mach/task_info.h, under `#pragma pack(4)`).
-#[repr(C, packed(4))]
+/// `mach_timebase_info_data_t`.
+#[repr(C)]
 #[derive(Default)]
-struct TaskBasicInfo {
-    virtual_size: u64,
-    resident_size: u64,
-    resident_size_max: u64,
-    user_time: [i32; 2],
-    system_time: [i32; 2],
-    policy: i32,
-    suspend_count: i32,
+struct Timebase {
+    numer: u32,
+    denom: u32,
 }
 
-/// `struct task_vm_info` up to `phys_footprint` (TASK_VM_INFO_REV1_COUNT):
-/// the memory Activity Monitor shows for the process.
-#[repr(C, packed(4))]
+/// `TASK_VM_INFO` (mach/task_info.h).
+const TASK_VM_INFO: libc::task_flavor_t = 22;
+
+/// `task_vm_info` up to `phys_footprint` (its first revision, macOS 10.11);
+/// the kernel fills what the count given covers. Every field after the two
+/// `integer_t` falls on 8 bytes, so the C layout matches the header's
+/// `#pragma pack(4)`.
+#[repr(C)]
 #[derive(Default)]
 struct TaskVmInfo {
     virtual_size: u64,
@@ -78,178 +55,233 @@ struct TaskVmInfo {
     compressed: u64,
     compressed_peak: u64,
     compressed_lifetime: u64,
+    /// What Activity Monitor shows as the process's memory.
     phys_footprint: u64,
 }
 
-/// `struct thread_identifier_info` (mach/thread_info.h).
-#[repr(C)]
-#[derive(Default)]
-struct ThreadIdentifierInfo {
-    thread_id: u64,
-    thread_handle: u64,
-    dispatch_qaddr: u64,
+fn task() -> libc::mach_port_t {
+    // SAFETY: reads the task port the system set at start, never changed.
+    unsafe { mach_task_self_ }
 }
 
-/// `struct thread_extended_info` (mach/thread_info.h): times in
-/// nanoseconds and the thread's name.
-#[repr(C)]
-struct ThreadExtendedInfo {
-    pth_user_time: u64,
-    pth_system_time: u64,
-    pth_cpu_usage: i32,
-    pth_policy: i32,
-    pth_run_state: i32,
-    pth_flags: i32,
-    pth_sleep_time: i32,
-    pth_curpri: i32,
-    pth_priority: i32,
-    pth_maxpriority: i32,
-    pth_name: [u8; 64],
+/// The host port, asked once: each `mach_host_self` adds a reference to it.
+fn host() -> libc::mach_port_t {
+    static HOST: OnceLock<libc::mach_port_t> = OnceLock::new();
+    // SAFETY: no argument, returns a send right to the host port.
+    *HOST.get_or_init(|| unsafe { mach_host_self() })
 }
 
-/// The count `*_info` calls take: the structure's size in 32-bit words.
-fn words<T>() -> u32 {
-    (std::mem::size_of::<T>() / 4) as u32
-}
-
-pub fn current_thread_id() -> u32 {
+/// The calling thread's system-wide id, the one `task_threads` reports
+/// through `THREAD_IDENTIFIER_INFO` (kept to 32 bits, as the ids of the
+/// other systems).
+pub(super) fn current_thread_id() -> u32 {
     let mut id = 0u64;
-    // SAFETY: a null thread is the calling thread; the call writes one u64.
+    // SAFETY: a null thread means the calling one; the call writes one u64.
     unsafe { libc::pthread_threadid_np(0, &mut id) };
     id as u32
 }
 
-pub fn process_memory() -> Option<ProcessMemory> {
-    let mut basic = TaskBasicInfo::default();
-    let mut count = words::<TaskBasicInfo>();
-    // SAFETY: the structure is sized as `count` says; the call writes at
-    // most that many words.
-    if unsafe { task_info(task(), MACH_TASK_BASIC_INFO, (&raw mut basic).cast(), &mut count) } != KERN_SUCCESS {
+/// The process's memory: resident set, its peak, and the physical
+/// footprint (what it holds whether resident or compressed: Activity
+/// Monitor's figure, and the nearest to Windows' private bytes).
+pub(super) fn process_memory() -> Option<ProcessMemory> {
+    let mut info = TaskVmInfo::default();
+    let mut count = (size_of::<TaskVmInfo>() / size_of::<libc::natural_t>()) as libc::mach_msg_type_number_t;
+    // SAFETY: `info` is a TaskVmInfo and `count` its size in natural_t, so
+    // the call writes inside it.
+    let kr = unsafe { libc::task_info(task(), TASK_VM_INFO, (&raw mut info).cast(), &mut count) };
+    if kr != libc::KERN_SUCCESS {
         return None;
     }
-    let mut vm = TaskVmInfo::default();
-    let mut count = words::<TaskVmInfo>();
-    // SAFETY: as above.
-    let footprint = if unsafe { task_info(task(), TASK_VM_INFO, (&raw mut vm).cast(), &mut count) } == KERN_SUCCESS {
-        vm.phys_footprint
-    } else {
-        basic.resident_size
-    };
-    // SAFETY: plain-old-data structure, all zeroes is a valid value.
-    let mut usage: libc::rusage = unsafe { std::mem::zeroed() };
-    // SAFETY: the call writes one rusage for the calling process.
-    let faults = if unsafe { libc::getrusage(libc::RUSAGE_SELF, &mut usage) } == 0 {
-        (usage.ru_minflt as u64).wrapping_add(usage.ru_majflt as u64)
-    } else {
-        0
-    };
     Some(ProcessMemory {
-        working_set: basic.resident_size,
-        peak_working_set: basic.resident_size_max.max(basic.resident_size),
-        // the footprint: what the process holds, compressed or not
-        private: footprint,
-        page_faults: faults as u32,
+        working_set: info.resident_size,
+        peak_working_set: info.resident_size_peak,
+        // (a kernel too old for the footprint leaves it at 0)
+        private: if info.phys_footprint > 0 {
+            info.phys_footprint
+        } else {
+            info.internal + info.compressed
+        },
+        page_faults: super::rusage_faults(),
     })
 }
 
-/// Every thread with its CPU time (ns), and the whole process's.
-pub fn read_threads() -> (Vec<ThreadTime>, u64) {
-    let mut t = libc::timespec { tv_sec: 0, tv_nsec: 0 };
-    // SAFETY: the call writes one timespec; the process's clock exists.
-    let process = if unsafe { libc::clock_gettime(libc::CLOCK_PROCESS_CPUTIME_ID, &mut t) } == 0 {
-        (t.tv_sec as u64).wrapping_mul(1_000_000_000).wrapping_add(t.tv_nsec as u64)
-    } else {
-        0
-    };
+/// The machine's memory. Available is what Activity Monitor does not count
+/// as used: the RAM minus the apps' memory (anonymous pages that cannot be
+/// purged), the wired memory and the compressor's. macOS commits lazily, as
+/// Linux: no commit limit (0).
+pub(super) fn system_memory() -> Option<SystemMemory> {
+    let mut total = 0u64;
+    let mut len = size_of::<u64>();
+    // SAFETY: the name ends with a zero; the call writes at most `len`
+    // bytes into `total`.
+    let ok = unsafe { libc::sysctlbyname(c"hw.memsize".as_ptr(), (&raw mut total).cast(), &mut len, std::ptr::null_mut(), 0) };
+    if ok != 0 || total == 0 {
+        return None;
+    }
+    // SAFETY: plain-old-data structure, all zeroes is a valid value.
+    let mut vm: libc::vm_statistics64 = unsafe { std::mem::zeroed() };
+    let mut count = libc::HOST_VM_INFO64_COUNT;
+    // SAFETY: `vm` is a vm_statistics64 and `count` its size in integer_t.
+    let kr = unsafe { libc::host_statistics64(host(), libc::HOST_VM_INFO64, (&raw mut vm).cast(), &mut count) };
+    if kr != libc::KERN_SUCCESS {
+        return None;
+    }
+    // SAFETY: no pointer, no state changed.
+    let page = unsafe { libc::sysconf(libc::_SC_PAGESIZE) }.max(0) as u64;
+    let used = u64::from(vm.internal_page_count.saturating_sub(vm.purgeable_count))
+        + u64::from(vm.wire_count)
+        + u64::from(vm.compressor_page_count);
+    Some(SystemMemory {
+        total,
+        available: total.saturating_sub(used.saturating_mul(page)),
+        committed: 0,
+        commit_limit: 0,
+    })
+}
+
+/// Every thread of the process now (its name, its CPU time in
+/// nanoseconds), and the CPU time of the whole process (that of finished
+/// threads included). A thread that ends between the listing and the read
+/// is left out.
+pub(super) fn read_threads() -> (Vec<ThreadTime>, u64) {
+    let process = super::process_cpu_ns();
     let mut out = Vec::new();
-    let mut list: *mut mach_port_t = std::ptr::null_mut();
-    let mut count = 0u32;
-    // SAFETY: the kernel allocates `list` (count ports); each port is
-    // released and the list freed below.
+    let task = task();
+    let mut list: libc::thread_act_array_t = std::ptr::null_mut();
+    let mut n: libc::mach_msg_type_number_t = 0;
+    // SAFETY: the call writes an array of `n` thread ports, which are read
+    // here, each released, and the array handed back with vm_deallocate as
+    // task_threads asks; the info structures are sized by their counts.
     unsafe {
-        if task_threads(task(), &mut list, &mut count) != KERN_SUCCESS || list.is_null() {
+        if libc::task_threads(task, &mut list, &mut n) != libc::KERN_SUCCESS || list.is_null() {
             return (out, process);
         }
-        for i in 0..count as usize {
-            let port = *list.add(i);
-            let mut ident = ThreadIdentifierInfo::default();
-            let mut n = words::<ThreadIdentifierInfo>();
-            let id_ok = thread_info(port, THREAD_IDENTIFIER_INFO, (&raw mut ident).cast(), &mut n) == KERN_SUCCESS;
-            let mut ext: ThreadExtendedInfo = std::mem::zeroed();
-            let mut n = words::<ThreadExtendedInfo>();
-            let ext_ok = thread_info(port, THREAD_EXTENDED_INFO, (&raw mut ext).cast(), &mut n) == KERN_SUCCESS;
-            mach_port_deallocate(task(), port);
-            if !(id_ok && ext_ok) {
-                continue;
+        for &port in std::slice::from_raw_parts(list, n as usize) {
+            let mut id: libc::thread_identifier_info = std::mem::zeroed();
+            let mut id_count = libc::THREAD_IDENTIFIER_INFO_COUNT;
+            let mut ext: libc::thread_extended_info = std::mem::zeroed();
+            let mut ext_count = libc::THREAD_EXTENDED_INFO_COUNT;
+            let read = libc::thread_info(
+                port,
+                libc::THREAD_IDENTIFIER_INFO as libc::thread_flavor_t,
+                (&raw mut id).cast(),
+                &mut id_count,
+            ) == libc::KERN_SUCCESS
+                && libc::thread_info(
+                    port,
+                    libc::THREAD_EXTENDED_INFO as libc::thread_flavor_t,
+                    (&raw mut ext).cast(),
+                    &mut ext_count,
+                ) == libc::KERN_SUCCESS;
+            mach_port_deallocate(task, port);
+            if read {
+                out.push(ThreadTime {
+                    id: id.thread_id as u32,
+                    name: thread_name(&ext.pth_name),
+                    cycles: ext.pth_user_time.saturating_add(ext.pth_system_time),
+                });
             }
-            let len = ext.pth_name.iter().position(|&b| b == 0).unwrap_or(ext.pth_name.len());
-            out.push(ThreadTime {
-                id: ident.thread_id as u32,
-                name: String::from_utf8_lossy(&ext.pth_name[..len]).into_owned(),
-                cycles: ext.pth_user_time.wrapping_add(ext.pth_system_time),
-            });
         }
-        vm_deallocate(task(), list as usize, count as usize * std::mem::size_of::<mach_port_t>());
+        libc::vm_deallocate(task, list as libc::vm_address_t, n as usize * size_of::<libc::thread_act_t>());
     }
     (out, process)
 }
 
-/// The machine's (idle, total) ticks.
-pub fn system_times() -> Option<(u64, u64)> {
-    let mut ticks = [0u32; 4];
-    let mut count = 4u32;
-    // SAFETY: HOST_CPU_LOAD_INFO writes four tick counters.
-    let ok = unsafe { host_statistics(mach_host_self(), HOST_CPU_LOAD_INFO, ticks.as_mut_ptr().cast(), &mut count) } == KERN_SUCCESS;
-    ok.then(|| idle_total(&ticks))
+/// A thread's name from the zero-ended bytes the kernel wrote (empty when
+/// it has none).
+fn thread_name(raw: &[libc::c_char]) -> String {
+    let bytes: Vec<u8> = raw.iter().take_while(|&&c| c != 0).map(|&c| c as u8).collect();
+    String::from_utf8_lossy(&bytes).into_owned()
 }
 
-/// Each core's (idle, total) ticks.
-pub fn core_times() -> Vec<(u64, u64)> {
-    let mut cpus = 0u32;
-    let mut info: *mut i32 = std::ptr::null_mut();
-    let mut count = 0u32;
-    // SAFETY: the kernel allocates `info` (count words: four tick counters
-    // per core), read here then freed.
+/// The machine's (idle, total) ticks and each core's, in core order.
+pub(super) fn cpu_ticks() -> Option<((u64, u64), Vec<(u64, u64)>)> {
+    let mut cpus: libc::natural_t = 0;
+    let mut info: libc::processor_info_array_t = std::ptr::null_mut();
+    let mut count: libc::mach_msg_type_number_t = 0;
+    let states = libc::CPU_STATE_MAX as usize;
+    let mut cores = Vec::new();
+    // SAFETY: the call writes an array of `count` integers, CPU_STATE_MAX
+    // per core, read here and handed back with vm_deallocate as
+    // host_processor_info asks.
     unsafe {
-        if host_processor_info(mach_host_self(), PROCESSOR_CPU_LOAD_INFO, &mut cpus, &mut info, &mut count) != KERN_SUCCESS
+        if libc::host_processor_info(host(), libc::PROCESSOR_CPU_LOAD_INFO, &mut cpus, &mut info, &mut count) != libc::KERN_SUCCESS
             || info.is_null()
         {
-            return Vec::new();
+            return None;
         }
-        let words = std::slice::from_raw_parts(info.cast::<u32>(), count as usize);
-        let out = words.chunks_exact(4).take(cpus as usize).map(idle_total).collect();
-        vm_deallocate(task(), info as usize, count as usize * 4);
-        out
+        let words = std::slice::from_raw_parts(info, count as usize);
+        for ticks in words.chunks_exact(states).take(cpus as usize) {
+            // (each counter is unsigned and wraps: read as such)
+            let t: Vec<u64> = ticks.iter().map(|&v| u64::from(v as u32)).collect();
+            cores.push((t[libc::CPU_STATE_IDLE as usize], t.iter().sum()));
+        }
+        libc::vm_deallocate(task(), info as libc::vm_address_t, count as usize * size_of::<libc::integer_t>());
     }
+    let machine = cores.iter().fold((0, 0), |(i, t), &(ci, ct)| (i + ci, t + ct));
+    Some((machine, cores))
 }
 
-fn idle_total(ticks: &[u32]) -> (u64, u64) {
-    let total = ticks.iter().map(|&t| u64::from(t)).sum();
-    (u64::from(ticks[CPU_STATE_IDLE]), total)
+/// Each of `roots` that still runs, with every process it started.
+pub(super) fn process_trees(roots: &[u32]) -> HashMap<u32, Vec<u32>> {
+    // SAFETY: a null buffer asks for the number of processes only.
+    let n = unsafe { libc::proc_listallpids(std::ptr::null_mut(), 0) };
+    if n <= 0 {
+        return HashMap::new();
+    }
+    // (room for processes started in between)
+    let mut pids = vec![0 as libc::pid_t; n as usize + 64];
+    // SAFETY: the buffer holds `pids.len()` pids and its size is given in bytes.
+    let n = unsafe { libc::proc_listallpids(pids.as_mut_ptr().cast(), (pids.len() * size_of::<libc::pid_t>()) as libc::c_int) };
+    if n <= 0 {
+        return HashMap::new();
+    }
+    pids.truncate(n as usize);
+    let size = size_of::<libc::proc_bsdshortinfo>() as libc::c_int;
+    let parents: Vec<(u32, u32)> = pids
+        .iter()
+        .filter(|&&pid| pid > 0)
+        .filter_map(|&pid| {
+            // SAFETY: plain-old-data structure, all zeroes is a valid value.
+            let mut info: libc::proc_bsdshortinfo = unsafe { std::mem::zeroed() };
+            // SAFETY: the call writes at most `size` bytes into `info`.
+            let got = unsafe { libc::proc_pidinfo(pid, libc::PROC_PIDT_SHORTBSDINFO, 0, (&raw mut info).cast(), size) };
+            (got == size).then_some((pid as u32, info.pbsi_ppid))
+        })
+        .collect();
+    super::descendants(roots, &parents)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_structures_have_the_kernels_sizes() {
-        // MACH_TASK_BASIC_INFO_COUNT, THREAD_IDENTIFIER_INFO_COUNT,
-        // THREAD_EXTENDED_INFO_COUNT; TASK_VM_INFO_REV1_COUNT
-        assert_eq!(words::<TaskBasicInfo>(), 12);
-        assert_eq!(words::<ThreadIdentifierInfo>(), 6);
-        assert_eq!(words::<ThreadExtendedInfo>(), 28);
-        assert_eq!(words::<TaskVmInfo>(), 38);
+/// A child process's CPU time (100 ns, the unit of Windows' process times
+/// the sampler counts in) and resident set, None once it has ended.
+pub(super) fn child_times(pid: u32) -> Option<(u64, u64)> {
+    // SAFETY: plain-old-data structure, all zeroes is a valid value.
+    let mut info: libc::proc_taskinfo = unsafe { std::mem::zeroed() };
+    let size = size_of::<libc::proc_taskinfo>() as libc::c_int;
+    // SAFETY: the call writes at most `size` bytes into `info`.
+    let got = unsafe { libc::proc_pidinfo(pid as libc::c_int, libc::PROC_PIDTASKINFO, 0, (&raw mut info).cast(), size) };
+    if got != size {
+        return None;
     }
+    // the task's times are in Mach time units (not nanoseconds on Apple silicon)
+    let ns = mach_to_ns(info.pti_total_user.saturating_add(info.pti_total_system));
+    Some((ns / 100, info.pti_resident_size))
+}
 
-    #[test]
-    fn the_process_and_its_threads_are_read() {
-        let m = process_memory().expect("memory");
-        assert!(m.working_set > 0 && m.private > 0);
-        let (threads, process) = read_threads();
-        assert!(process > 0);
-        assert!(threads.iter().any(|t| t.id == current_thread_id()));
-        assert!(system_times().is_some_and(|(idle, total)| total > idle));
-        assert!(!core_times().is_empty());
-    }
+/// Mach time units to nanoseconds (the timebase is 1/1 on Intel, 125/3 on
+/// Apple silicon).
+fn mach_to_ns(t: u64) -> u64 {
+    static TIMEBASE: OnceLock<(u32, u32)> = OnceLock::new();
+    let &(numer, denom) = TIMEBASE.get_or_init(|| {
+        let mut tb = Timebase::default();
+        // SAFETY: the call writes one mach_timebase_info_data_t.
+        let ok = unsafe { mach_timebase_info(&mut tb) } == libc::KERN_SUCCESS;
+        if ok && tb.numer > 0 && tb.denom > 0 {
+            (tb.numer, tb.denom)
+        } else {
+            (1, 1)
+        }
+    });
+    (u128::from(t) * u128::from(numer) / u128::from(denom)) as u64
 }

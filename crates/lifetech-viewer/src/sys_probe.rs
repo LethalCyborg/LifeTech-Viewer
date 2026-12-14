@@ -3,7 +3,7 @@
 //! its memory, and the CPU time of each of its threads, gathered by group
 //! of threads (the decode pool, the frame workers, the network runtime…).
 //! Linux reads it from `/proc` ([`proc_text`] parses it, on every system for
-//! the tests).
+//! the tests), macOS through the Mach calls ([`macos`]).
 //! The threads are read by a thread of their own every 10 s, which writes
 //! the `cpu summary` line: listing the system's threads takes a few
 //! milliseconds that the frame must not pay. Elsewhere nothing is read and
@@ -11,11 +11,13 @@
 
 use std::collections::HashMap;
 use std::fmt::Write as _;
+use std::time::{Duration, Instant};
 
-/// LifeTech: the Mach readings of macOS.
+pub mod cores;
 #[cfg(target_os = "macos")]
 mod macos;
-use std::time::{Duration, Instant};
+#[cfg(target_os = "macos")]
+use macos::{child_times, process_trees, read_threads};
 
 /// Time covered by one `cpu summary` line.
 const PERIOD: Duration = Duration::from_secs(10);
@@ -74,22 +76,13 @@ pub fn process_memory() -> Option<ProcessMemory> {
     #[cfg(target_os = "linux")]
     {
         let status = proc_text::parse_status(&std::fs::read_to_string("/proc/self/status").ok()?)?;
-        // SAFETY: plain-old-data structure, all zeroes is a valid value.
-        let mut usage: libc::rusage = unsafe { std::mem::zeroed() };
-        // SAFETY: the call writes one rusage for the calling process.
-        let faults = if unsafe { libc::getrusage(libc::RUSAGE_SELF, &mut usage) } == 0 {
-            (usage.ru_minflt as u64).wrapping_add(usage.ru_majflt as u64)
-        } else {
-            0
-        };
         Some(ProcessMemory {
             working_set: status.rss,
             peak_working_set: status.peak_rss,
             // Windows' private bytes count what is committed whether resident
             // or not: here the anonymous memory, resident or swapped out
             private: status.anon + status.swap,
-            // (the counter wraps as Windows' does: readers take differences)
-            page_faults: faults as u32,
+            page_faults: rusage_faults(),
         })
     }
     #[cfg(target_os = "macos")]
@@ -98,6 +91,31 @@ pub fn process_memory() -> Option<ProcessMemory> {
     }
     #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
     None
+}
+
+/// The process's page faults since the start, soft ones included (the
+/// counter wraps as Windows' does: readers take differences).
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+fn rusage_faults() -> u32 {
+    // SAFETY: plain-old-data structure, all zeroes is a valid value.
+    let mut usage: libc::rusage = unsafe { std::mem::zeroed() };
+    // SAFETY: the call writes one rusage for the calling process.
+    if unsafe { libc::getrusage(libc::RUSAGE_SELF, &mut usage) } != 0 {
+        return 0;
+    }
+    (usage.ru_minflt as u64).wrapping_add(usage.ru_majflt as u64) as u32
+}
+
+/// The CPU time of the whole process (that of finished threads included),
+/// in nanoseconds; 0 where unknown.
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+fn process_cpu_ns() -> u64 {
+    let mut t = libc::timespec { tv_sec: 0, tv_nsec: 0 };
+    // SAFETY: the call writes one timespec; the process's clock always exists.
+    if unsafe { libc::clock_gettime(libc::CLOCK_PROCESS_CPUTIME_ID, &mut t) } != 0 {
+        return 0;
+    }
+    (t.tv_sec as u64).wrapping_mul(1_000_000_000).wrapping_add(t.tv_nsec as u64)
 }
 
 /// The machine's memory as the system counts it (bytes). On Windows the
@@ -138,12 +156,16 @@ pub fn system_memory() -> Option<SystemMemory> {
     {
         proc_text::parse_meminfo(&std::fs::read_to_string("/proc/meminfo").ok()?)
     }
-    #[cfg(not(any(windows, target_os = "linux")))]
+    #[cfg(target_os = "macos")]
+    {
+        macos::system_memory()
+    }
+    #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
     None
 }
 
 /// One thread of the process: its name (empty when it has none) and the
-/// processor cycles it has run (nanoseconds on Linux, as
+/// processor cycles it has run (nanoseconds on Linux and macOS, as
 /// `thread_cpu::cycles`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ThreadTime {
@@ -229,13 +251,7 @@ fn system_times() -> Option<(u64, u64)> {
 /// it ended: it is left out.
 #[cfg(target_os = "linux")]
 fn read_threads() -> (Vec<ThreadTime>, u64) {
-    let mut t = libc::timespec { tv_sec: 0, tv_nsec: 0 };
-    // SAFETY: the call writes one timespec; the process's clock always exists.
-    let process = if unsafe { libc::clock_gettime(libc::CLOCK_PROCESS_CPUTIME_ID, &mut t) } == 0 {
-        (t.tv_sec as u64).wrapping_mul(1_000_000_000).wrapping_add(t.tv_nsec as u64)
-    } else {
-        0
-    };
+    let process = process_cpu_ns();
     let mut out = Vec::new();
     let Ok(dir) = std::fs::read_dir("/proc/self/task") else {
         return (out, process);
@@ -280,6 +296,12 @@ fn system_times() -> Option<(u64, u64)> {
     proc_text::parse_proc_stat(&text).map(|(machine, _)| machine)
 }
 
+/// The machine's (idle, total) times, in clock ticks.
+#[cfg(target_os = "macos")]
+fn system_times() -> Option<(u64, u64)> {
+    macos::cpu_ticks().map(|(machine, _)| machine)
+}
+
 /// Clock ticks of a second, the unit of `/proc`'s CPU times.
 #[cfg(target_os = "linux")]
 fn clock_ticks() -> f64 {
@@ -287,9 +309,6 @@ fn clock_ticks() -> f64 {
     let n = unsafe { libc::sysconf(libc::_SC_CLK_TCK) };
     if n > 0 { n as f64 } else { 100.0 }
 }
-
-#[cfg(target_os = "macos")]
-use macos::{read_threads, system_times};
 
 /// The group of a thread: its name without the number of its pool
 /// (`aurora-jobs-3` → `aurora-jobs`), `main` for the main thread, `unnamed`
@@ -576,10 +595,12 @@ impl Sampler {
 
     #[cfg(target_os = "macos")]
     fn system_and_cores(&mut self) -> (Option<(u64, u64)>, Vec<f32>) {
-        let cores = macos::core_times();
+        let Some((system, cores)) = macos::cpu_ticks() else {
+            return (None, Vec::new());
+        };
         let loads = proc_text::core_loads(&self.cores, &cores);
         self.cores = cores;
-        (macos::system_times(), loads)
+        (Some(system), loads)
     }
 
     /// A snapshot from the second sample on.
@@ -694,20 +715,11 @@ fn group_priority(threads: &[ThreadTime], group: &str, main: u32) -> Option<i32>
     proc_text::parse_stat(&text).map(|s| s.nice)
 }
 
-/// macOS: no thread priorities, child processes or their times are read
-/// (the media plugins' load is not shown there).
+/// No priority on macOS: the threads keep the system's default there (the
+/// decode pool is not lowered, `scene::jobs`), and Mach's levels do not map
+/// onto Windows' either.
 #[cfg(target_os = "macos")]
 fn group_priority(_threads: &[ThreadTime], _group: &str, _main: u32) -> Option<i32> {
-    None
-}
-
-#[cfg(target_os = "macos")]
-fn process_trees(_roots: &[u32]) -> HashMap<u32, Vec<u32>> {
-    HashMap::new()
-}
-
-#[cfg(target_os = "macos")]
-fn child_times(_pid: u32) -> Option<(u64, u64)> {
     None
 }
 
@@ -911,7 +923,7 @@ impl Drop for CoreCounters {
 /// The text of Linux's `/proc` files, parsed. Pure, so that the tests run
 /// on every system; nothing here trusts the text: a line missing or
 /// malformed gives None, never a panic.
-#[cfg_attr(not(any(target_os = "linux", target_os = "macos")), allow(dead_code))]
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub mod proc_text {
     /// The fields of `/proc/<pid>/stat` (or of a thread's,
     /// `/proc/<pid>/task/<tid>/stat`) the probes read.
@@ -1062,9 +1074,9 @@ pub mod proc_text {
     /// `ui/monitor/threads.rs`, and its attribution, `ui/monitor/model.rs`,
     /// whose test checks that each comes back whole).
     const LONG_NAMES: &[&str] = &[
-        "lt-render-finish",
-        "lt-audio-out",
-        "lt-audio-stream",
+        "lifetech-render-finish",
+        "lifetech-audio-out",
+        "lifetech-audio-stream",
         "aurora-inventory-cache",
         "aurora-notification-history",
         "aurora-experience-log",
@@ -1122,7 +1134,7 @@ mod tests {
 
     #[test]
     fn proc_status_gives_the_process_memory() {
-        let text = "Name:\tlifetech-viewer\nVmPeak:\t 9000000 kB\nVmHWM:\t  812340 kB\nVmRSS:\t  700000 kB\n\
+        let text = "Name:\taurora-viewer\nVmPeak:\t 9000000 kB\nVmHWM:\t  812340 kB\nVmRSS:\t  700000 kB\n\
                     RssAnon:\t  500000 kB\nRssFile:\t  190000 kB\nVmSwap:\t    1000 kB\nThreads:\t112\n";
         let s = proc_text::parse_status(text).expect("parsed");
         assert_eq!(
@@ -1159,12 +1171,10 @@ mod tests {
 
     #[test]
     fn thread_names_cut_by_the_kernel_are_made_whole() {
-        // LifeTech's threads are named "lt-…": a name longer than the 15
-        // bytes Linux keeps comes back whole, a shorter one is left alone
-        assert_eq!(proc_text::full_thread_name("lt-render-finis"), "lt-render-finish");
-        assert_eq!(proc_text::full_thread_name("lt-audio-stream"), "lt-audio-stream");
-        assert_eq!(proc_text::full_thread_name("lt-render"), "lt-render");
-        assert_eq!(proc_text::full_thread_name("lt-render"), "lt-render");
+        assert_eq!(proc_text::full_thread_name("lifetech-render-f"), "lifetech-render-finish");
+        assert_eq!(proc_text::full_thread_name("lifetech-audio-ou"), "lifetech-audio-out");
+        assert_eq!(proc_text::full_thread_name("lifetech-audio-st"), "lifetech-audio-stream");
+        assert_eq!(proc_text::full_thread_name("lifetech-render"), "lifetech-render");
         assert_eq!(group_of(proc_text::full_thread_name("aurora-worker-1"), 9, 1), "aurora-worker");
     }
 
@@ -1172,7 +1182,7 @@ mod tests {
     fn threads_are_grouped_by_pool() {
         assert_eq!(group_of("aurora-jobs-12", 5, 1), "aurora-jobs");
         assert_eq!(group_of("aurora-worker-0", 5, 1), "aurora-worker");
-        assert_eq!(group_of("lt-render", 5, 1), "lt-render");
+        assert_eq!(group_of("lifetech-render", 5, 1), "lifetech-render");
         assert_eq!(group_of("", 1, 1), "main");
         assert_eq!(group_of("", 5, 1), "unnamed");
         // a name that is only digits, or without a dash, stays whole
@@ -1194,19 +1204,19 @@ mod tests {
             t(1, "", 10_000),
             t(2, "aurora-jobs-0", 5000),
             t(3, "aurora-jobs-1", 2000),
-            t(4, "lt-net", 1000),
+            t(4, "lifetech-net", 1000),
             t(5, "aurora-trash", 5),
         ];
         let groups = group_times(&before, &now, 1, 1.0);
         assert_eq!(
             groups.iter().map(|g| g.group.as_str()).collect::<Vec<_>>(),
-            ["main", "aurora-jobs", "lt-net", "aurora-trash"]
+            ["main", "aurora-jobs", "lifetech-net", "aurora-trash"]
         );
         assert_eq!((groups[1].threads, groups[1].ms, groups[1].busiest_ms), (2, 7000.0, 5000.0));
         let line = cpu_line(&groups, 17_000.0, 10_000.0, 8, Some(40.0));
         assert_eq!(
             line,
-            "process=170% of one core, 21.2% of 8 cores | machine=40.0% | main=90.0% aurora-jobs=70.0%(2t max=50.0%) lt-net=10.0% \
+            "process=170% of one core, 21.2% of 8 cores | machine=40.0% | main=90.0% aurora-jobs=70.0%(2t max=50.0%) lifetech-net=10.0% \
              | quiet_groups=1"
         );
     }
@@ -1220,9 +1230,9 @@ mod tests {
         assert_eq!(trees[&10], [10, 11, 12, 13]);
     }
 
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     #[test]
-    fn the_sampler_reads_the_threads_and_the_cores_on_linux() {
+    fn the_sampler_reads_the_threads_and_the_cores_on_linux_and_macos() {
         let main = current_thread_id();
         let mut sampler = Sampler::default();
         assert_eq!(sampler.sample(main, &[]), None, "the first sample is the baseline");
@@ -1254,11 +1264,14 @@ mod tests {
     }
 
     #[test]
-    fn the_process_memory_is_known_on_windows_and_linux() {
+    fn the_process_and_machine_memory_are_known_on_windows_linux_and_macos() {
         let m = process_memory();
+        let pc = system_memory();
         if cfg!(any(windows, target_os = "linux", target_os = "macos")) {
             let m = m.expect("read");
             assert!(m.working_set > 0 && m.private > 0 && m.peak_working_set >= m.working_set);
+            let pc = pc.expect("read");
+            assert!(pc.total > 0 && pc.available > 0 && pc.available <= pc.total, "{pc:?}");
         }
     }
 }

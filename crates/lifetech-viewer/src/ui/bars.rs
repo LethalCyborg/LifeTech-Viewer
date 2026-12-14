@@ -3149,10 +3149,14 @@ pub fn top_bars(
                                     // keep the maturity badge and the parcel icons visible when
                                     // the field is narrow; the icons go first in a very narrow
                                     // window (they would spill over the clock)
+                                    // (the room before them is where the shader notice's
+                                    // spinner turns, `shader_notice.rs`: kept at all times,
+                                    // so that nothing moves when it comes and goes)
+                                    const BEFORE_ICONS: f32 = 20.0;
                                     let icons_w = if st.parcel_icons.is_empty() {
                                         0.0
                                     } else {
-                                        super::parcel_icons::width(ui, &st.parcel_icons) + 8.0
+                                        super::parcel_icons::width(ui, &st.parcel_icons) + BEFORE_ICONS
                                     };
                                     let icons_w = if ui.available_width() - 24.0 - STAR_W - icons_w >= 80.0 {
                                         icons_w
@@ -3168,16 +3172,34 @@ pub fn top_bars(
                                     super::widgets::maturity_badge(ui, p, st.maturity, 14.0);
                                     // parcel abilities then the landmark star, anchored to
                                     // the right edge of the field
+                                    let notice = super::shader_notice::in_bar(ui.ctx());
                                     if icons_w > 0.0 {
-                                        ui.add_space((ui.available_width() - icons_w + 8.0 - STAR_W).max(0.0));
+                                        let lead = (ui.available_width() - icons_w + BEFORE_ICONS - STAR_W).max(0.0);
+                                        let slot = super::shader_notice::BAR_WIDTH + super::parcel_icons::GAP;
+                                        let notice = notice.filter(|_| lead >= slot);
+                                        ui.add_space(if notice.is_some() { lead - slot } else { lead });
                                         ui.scope(|ui| {
+                                            if let Some(work) = notice {
+                                                ui.spacing_mut().item_spacing.x = super::parcel_icons::GAP;
+                                                super::shader_notice::bar_slot_in_row(ui, p, work);
+                                            }
                                             if super::parcel_icons::show(ui, p, icons, &st.parcel_icons, p.field) {
                                                 let id = super::land::window_id(panels.about_land_classic);
                                                 super::widgets::toggle_floater(ui.ctx(), id, &mut panels.about_land);
                                             }
                                         });
                                     } else {
-                                        ui.add_space((ui.available_width() - STAR_W).max(0.0));
+                                        // no icons (the parcel not known yet, a very narrow
+                                        // window): the spinner alone, before the star
+                                        let lead = (ui.available_width() - STAR_W).max(0.0);
+                                        let slot = super::shader_notice::BAR_WIDTH + ui.spacing().item_spacing.x;
+                                        match notice.filter(|_| lead >= slot) {
+                                            Some(work) => {
+                                                ui.add_space(lead - slot);
+                                                super::shader_notice::bar_slot_in_row(ui, p, work);
+                                            }
+                                            None => ui.add_space(lead),
+                                        }
                                     }
                                     // LLLocationInputCtrl::updateAddLandmarkButton: no star under @showloc
                                     if !st.location_hidden
@@ -4801,10 +4823,13 @@ pub fn bottom_bar(
                 } else {
                     32.0
                 };
-                let natural: Vec<f32> = buttons
+                let mut natural: Vec<f32> = buttons
                     .iter()
                     .map(|b| natural_width(ui.ctx(), b, style.mode, square, 16.0, square))
                     .collect();
+                // the place's name whole before stretch spaces share the rest
+                // (#5338), on this bar too
+                sizing::grow_navigation(ui.ctx(), buttons, &mut natural, remaining - 1.0, gap);
                 let widths = sizing::toolbar(ui.ctx(), buttons, &natural, style.sizing, labelled, remaining - 1.0, gap, MIN_BTN);
                 let mut widths: Vec<f32> = widths
                     .into_iter()
@@ -4887,18 +4912,25 @@ pub fn bottom_bar(
 
 /// Advanced › Admin: the Object, Parcel and Region entries of the Legacy
 /// Viewer's Admin menu (menu_viewer.xml; handle_force_ownership,
-/// handle_force_delete, handle_object_lock, handle_claim_public_land…).
+/// handle_force_delete, handle_object_lock, handle_claim_public_land…),
+/// shown while the god level is above GOD_NOT (show_debug_menus,
+/// indra/newview/llviewermenu.cpp). Every row has a key of its own
+/// (`menu::command`): the main menu is drawn from the command catalogue,
+/// which drops a row without one, and the whole Admin menu was gone in god
+/// mode (#5359).
 fn admin_menu(ui: &mut egui::Ui, p: &Palette, objects: bool, requests: bool, action: &mut BarAction) {
-    let mut row = |ui: &mut egui::Ui, icon: &str, label: &str, enabled: bool, a: AdminAction| {
-        if ui.add_enabled_ui(enabled, |ui| menu::item(ui, p, icon, label)).inner {
+    // (the key is the label's i18n key, as the other rows of the menu)
+    let mut row = |ui: &mut egui::Ui, icon: &str, key: &str, label: &str, enabled: bool, a: AdminAction| {
+        if menu::command(ui, p, key).item_if(icon, label, enabled) {
             *action = BarAction::Admin(a);
         }
     };
-    menu::submenu(ui, p, "crown-filled", lifetech_i18n::tr!("admin-menu"), true, |ui| {
-        menu::submenu(ui, p, "cube", lifetech_i18n::tr!("admin-object"), true, |ui| {
+    menu::command(ui, p, "admin-menu").submenu("crown-filled", lifetech_i18n::tr!("admin-menu"), true, |ui| {
+        menu::command(ui, p, "admin-object").submenu("cube", lifetech_i18n::tr!("admin-object"), true, |ui| {
             row(
                 ui,
                 "copy-filled",
+                "admin-take-copy",
                 lifetech_i18n::tr!("admin-take-copy"),
                 objects,
                 AdminAction::TakeCopy,
@@ -4906,6 +4938,7 @@ fn admin_menu(ui: &mut egui::Ui, p: &Palette, objects: bool, requests: bool, act
             row(
                 ui,
                 "user-filled",
+                "admin-force-owner",
                 lifetech_i18n::tr!("admin-force-owner"),
                 objects,
                 AdminAction::ForceOwnerToMe,
@@ -4913,26 +4946,43 @@ fn admin_menu(ui: &mut egui::Ui, p: &Palette, objects: bool, requests: bool, act
             row(
                 ui,
                 "key-filled",
+                "admin-force-permissive",
                 lifetech_i18n::tr!("admin-force-permissive"),
                 objects,
                 AdminAction::ForceOwnerPermissive,
             );
-            row(ui, "trash-filled", lifetech_i18n::tr!("admin-delete"), objects, AdminAction::Delete);
-            row(ui, "lock-filled", lifetech_i18n::tr!("admin-lock"), objects, AdminAction::Lock);
+            row(
+                ui,
+                "trash-filled",
+                "admin-delete",
+                lifetech_i18n::tr!("admin-delete"),
+                objects,
+                AdminAction::Delete,
+            );
+            row(
+                ui,
+                "lock-filled",
+                "admin-lock",
+                lifetech_i18n::tr!("admin-lock"),
+                objects,
+                AdminAction::Lock,
+            );
             if requests {
                 row(
                     ui,
                     "id-filled",
+                    "admin-asset-ids",
                     lifetech_i18n::tr!("admin-asset-ids"),
                     objects,
                     AdminAction::AssetIds,
                 );
             }
         });
-        menu::submenu(ui, p, "map-pin-filled", lifetech_i18n::tr!("admin-parcel"), true, |ui| {
+        menu::command(ui, p, "admin-parcel").submenu("map-pin-filled", lifetech_i18n::tr!("admin-parcel"), true, |ui| {
             row(
                 ui,
                 "user-filled",
+                "admin-force-owner",
                 lifetech_i18n::tr!("admin-force-owner"),
                 true,
                 AdminAction::ParcelForceOwnerToMe,
@@ -4941,6 +4991,7 @@ fn admin_menu(ui: &mut egui::Ui, p: &Palette, objects: bool, requests: bool, act
                 row(
                     ui,
                     "flag-filled",
+                    "admin-claim-public-land",
                     lifetech_i18n::tr!("admin-claim-public-land"),
                     true,
                     AdminAction::ClaimPublicLand,
@@ -4948,10 +4999,11 @@ fn admin_menu(ui: &mut egui::Ui, p: &Palette, objects: bool, requests: bool, act
             }
         });
         if requests {
-            menu::submenu(ui, p, "world-filled", lifetech_i18n::tr!("admin-region"), true, |ui| {
+            menu::command(ui, p, "admin-region").submenu("world-filled", lifetech_i18n::tr!("admin-region"), true, |ui| {
                 row(
                     ui,
                     "device-floppy-filled",
+                    "admin-save-region-state",
                     lifetech_i18n::tr!("admin-save-region-state"),
                     true,
                     AdminAction::SaveRegionState,
