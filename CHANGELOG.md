@@ -5,6 +5,29 @@ What LifeTech Viewer changes compared with
 it is based on, version by version. Aurora's own improvements come in as
 they are released (see "Aurora Viewer updates" in each version).
 
+## 1.5.1 — 2026-12-15
+
+### Aurora Viewer updates
+Aurora's work up to 14 December 2026: about 140 changes, mostly fixes.
+Among them:
+
+- **Crowds**: avatars render faster when many are around.
+- **Crash reports** name more of the code that failed.
+- **About Land** is a three-page window.
+- **Mini-map**: avatar dots show up and down chevrons for avatars above or
+  below you. They replace LifeTech's own ^ and v marks.
+- **Macs**: Aurora's own readings in the Resource Monitor replace
+  LifeTech's.
+
+### Added
+- **Copy errors** in the script editor: when a script doesn't compile, a
+  button next to the error message copies the message and every error
+  line in one click.
+
+### Fixed
+- A render thread of Aurora's update had a name too long for Linux, so the
+  Resource Monitor couldn't follow it. It now uses LifeTech's short name.
+
 ## 1.5.0 — 2026-12-09
 
 ### Aurora Viewer updates
